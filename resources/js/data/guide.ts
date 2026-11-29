@@ -330,7 +330,7 @@ const PAGE_TOUR_STEP: GuideStep = {
 
 export const GUIDE_OVERVIEW = [
     { who: 'Anggota', what: 'Merencanakan kegiatan dan mengisi capaian mingguan di Rekap Mingguan.' },
-    { who: 'PJ / Ketua Tim', what: 'Meninjau rekap tim, mengisi solusi dan rencana tindak lanjut, menambah bukti rapat, lalu mengunci rekap sebelum rapat.' },
+    { who: 'PJ / Ketua Tim', what: 'Meninjau rekap tim, mengisi solusi dan rencana tindak lanjut, menambah bukti rapat, lalu mengunci rekap sebelum rapat. Mencatat kendala bulanan untuk analisis triwulan.' },
     { who: 'Pimpinan', what: 'Membaca rekap semua tim di Review Bersama dan mengunduh Excel untuk rapat.' },
 ];
 
@@ -607,6 +607,18 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 ],
                 shot: SHOTS.fraBulanan,
                 tip: 'Tombol Analisis tidak muncul pada indikator tertentu? Minta admin menetapkan tim Anda sebagai pemilik indikator itu.',
+            },
+            {
+                title: 'Catat kendala bulanan untuk triwulan',
+                where: 'Menu Rekap Tim → Kendala Bulanan',
+                route: 'team-issues.index',
+                body: [
+                    'Halaman ini mengumpulkan masalah tim bulan demi bulan, supaya analisis triwulan tidak disusun dari ingatan. Ini bukan progres per IKU: tidak ada angka X, Y, atau target di sini.',
+                    'Pilih tim, tahun, dan triwulan (TW 1 sampai TW 4). Tabel memuat kendala di tiga bulan triwulan itu, dengan kolom yang sama seperti Excel triwulanan: kendala, solusi yang sudah dilakukan, rencana tindak lanjut, PIC, batas waktu, status, dan link bukti dukung.',
+                    'Hanya PJ tim yang mengisi. Tekan "Tambah kendala", pilih bulan, tulis kendalanya, lalu simpan. Ubah statusnya (Terbuka, Dalam proses, Selesai) saat kendala ditangani. Anggota tim, pimpinan, dan admin membaca saja.',
+                    'Menjelang akhir triwulan, tekan "Salin untuk Excel", lalu tempel di Excel triwulanan.',
+                ],
+                tip: 'Masalah yang sama di beberapa bulan cukup ditulis sekali, di bulan ia muncul pertama. Perbarui statusnya, jangan buat catatan baru.',
             },
             {
                 title: 'Lihat progres pekerjaan per IKU',

@@ -920,3 +920,16 @@ export interface SkpRatingRow {
     level: number | null;
     umpanbalik: string | null;
 }
+
+/** One kendala of a team in one month (Kendala Bulanan). */
+export interface TeamIssueRow {
+    id: number;
+    month: number;
+    issue: string;
+    solution: string | null;
+    follow_up: string | null;
+    pic: string | null;
+    deadline: string | null;
+    status: 'open' | 'in_progress' | 'done';
+    evidence_url: string | null;
+}

@@ -4,7 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import {
     Activity, Award, Send, ChevronDown, BadgeCheck, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, Eye, FileCheck, FileChartColumn, FileSpreadsheet, Copy, FileUp, FolderKanban, Bug, ShieldAlert, Archive,
-    CircleHelp, House, LayoutGrid, LayoutList, ListChecks, ListTodo, LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, Target, ToggleRight, UserRound, Users, X, Zap,
+    CircleAlert, CircleHelp, House, LayoutGrid, LayoutList, ListChecks, ListTodo, LogOut, Menu, Network, PanelLeftClose, PanelLeftOpen, Target, ToggleRight, UserRound, Users, X, Zap,
 } from 'lucide-vue-next';
 import { useSidebarStore } from '@/stores/sidebar';
 import { formatNumber } from '@/composables/useNumber';
@@ -73,6 +73,7 @@ const navSections = computed<NavSection[]>(() => {
                 { label: 'Review Bersama', href: route('team-recap.overview'), active: is('team-recap.overview'), icon: LayoutList, show: canReview.value },
                 { label: 'Ringkasan Rapat', href: route('team-recap.meetings'), active: is('team-recap.meetings'), icon: CalendarCheck, show: canReview.value && (isHead.value || isAdmin.value) },
                 { label: 'Rekap Tim', href: route('team-recap.weekly'), active: is('team-recap.weekly') || is('team-recap.monthly') || is('team-recap.quarterly'), icon: CalendarDays, show: hasEmployee.value || isHead.value || isAdmin.value },
+                { label: 'Kendala Bulanan', href: route('team-issues.index'), active: is('team-issues.*'), icon: CircleAlert, show: hasEmployee.value || isHead.value || isAdmin.value },
                 { label: 'Kertas Kerja FRA', href: route('fra.index'), active: is('fra.*'), icon: FileSpreadsheet, show: canViewPlanCompliance.value },
                 { label: 'Progres per IKU', href: route('iku-progress.index'), active: is('iku-progress.*'), icon: Target, show: canViewPlanCompliance.value },
                 { label: 'Persetujuan SKP', href: route('skp.approvals'), active: is('skp.approvals'), icon: BadgeCheck, show: canApproveSkp.value },

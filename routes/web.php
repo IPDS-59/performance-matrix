@@ -41,6 +41,7 @@ use App\Http\Controllers\SkpApprovalController;
 use App\Http\Controllers\SkpController;
 use App\Http\Controllers\SkpRatingController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamIssueController;
 use App\Http\Controllers\TeamMemberController;
 use App\Http\Controllers\TeamRecapController;
 use App\Http\Controllers\TourController;
@@ -175,6 +176,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/rekap-tim/rk', [TeamRecapController::class, 'storeRk'])->name('team-recap.rk.store');
     Route::post('/rekap-tim/override', [TeamRecapController::class, 'storeOverride'])->name('team-recap.override.store');
     Route::post('/rekap-tim/ringkasan', [TeamRecapController::class, 'storeSummary'])->name('team-recap.summary');
+    Route::get('/kendala-bulanan', [TeamIssueController::class, 'index'])->name('team-issues.index');
+    Route::post('/kendala-bulanan', [TeamIssueController::class, 'store'])->name('team-issues.store');
+    Route::put('/kendala-bulanan/{issue}', [TeamIssueController::class, 'update'])->name('team-issues.update');
+    Route::delete('/kendala-bulanan/{issue}', [TeamIssueController::class, 'destroy'])->name('team-issues.destroy');
     Route::post('/rekap-tim/override/confirm', [TeamRecapController::class, 'confirmOverride'])->name('team-recap.override.confirm');
     Route::post('/rekap-tim/override/confirm-bulk', [TeamRecapController::class, 'confirmBulk'])->name('team-recap.override.confirm-bulk');
 
