@@ -33,6 +33,8 @@ class ReconcilePlanItemsAction
                 $plan->update([
                     'kip_activity_id' => $activity->id,
                     'status' => PlanStatus::fromKipProgress((float) $activity->progress)->value,
+                    // The progress column is what the tables show; the status alone left a finished kegiatan reading 0%.
+                    'progress' => (int) round((float) $activity->progress),
                     'kip_sent_at' => $activity->sent_at,
                     'kip_synced_at' => now(),
                     // What the member typed in kipApp itself comes back when Kinetik has nothing; Kinetik's own text is never replaced.
