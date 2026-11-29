@@ -260,6 +260,15 @@ it('follows the kipApp progres after a sync, kipApp wins', function () {
     expect($plan->fresh())->status->toBe('in_progress')->kip_activity_id->not->toBeNull()->kip_synced_at->not->toBeNull();
 });
 
+it('copies a progress finished in kipApp into the kegiatan, so it no longer reads 0% while done', function () {
+    $plan = pushSetup(['status' => 'pushed', 'progress' => 0, 'kip_external_id' => '5550002']);
+    KipActivity::factory()->create(['employee_id' => $plan->employee_id, 'external_id' => '5550002', 'progress' => 100]);
+
+    app(ReconcilePlanItemsAction::class)->execute([$plan->employee_id]);
+
+    expect($plan->fresh())->status->toBe('done')->progress->toBe(100);
+});
+
 it('lets a member push and complete through the endpoints, and blocks other members', function () {
     $plan = pushSetup();
     fakeKip();
