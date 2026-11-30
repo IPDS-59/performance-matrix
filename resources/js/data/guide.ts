@@ -559,7 +559,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 title: 'Baca kontribusi anggota dan tulis parafrase',
                 body: [
                     'Tiap RK tampil sebagai kartu ringkas: parafrase PJ, target RK, capaian RK, status parafrase, dan tabel pendek anggota yang mengerjakannya. Tekan "Isi parafrase" (atau "Ubah parafrase") untuk membuka popup. Mengklik nama anggota di tabel juga membuka popup itu untuk anggota tersebut.',
-                    'Di kiri popup ada kegiatan anggota untuk RK itu, satu baris per anggota. Klik nama untuk membukanya. Kolom cari dan "Belum dibaca saja" membantu menelusuri tim yang besar; "Dibaca n/m" menghitung yang sudah Anda buka. Filter "Lihat" menampilkan satu anggota saja. Tiap kegiatan tampil dengan target dan capaiannya sendiri. Angka antarkegiatan tidak dijumlahkan, karena satuannya bisa berbeda (misalnya Kali dan persen).',
+                    'Di kiri popup ada kegiatan anggota untuk RK itu, satu baris per anggota. Klik nama untuk membukanya. Kolom cari dan "Belum dibaca saja" membantu menelusuri tim yang besar; "Dibaca n/m" menghitung yang sudah Anda buka. Filter "Lihat" menampilkan satu anggota saja. Tiap kegiatan tampil dengan namanya, tanggalnya, uraian capaian dari anggota (bila sudah diisi), serta target dan capaiannya sendiri. Angka antarkegiatan tidak dijumlahkan, karena satuannya bisa berbeda (misalnya Kali dan persen).',
                     'Di kanan ada kotak Parafrase PJ yang kosong. Tulis sendiri, atau tekan "Sisipkan" pada satu kalimat anggota untuk mengambilnya. Kinetik tidak mengisi otomatis dari semua anggota.',
                     'Target dan capaian setiap anggota berasal dari Rekap Mingguan mereka dan tidak dapat diubah di sini.',
                 ],

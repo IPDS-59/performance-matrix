@@ -250,6 +250,12 @@ export interface RkEntry {
 
 export interface RkEntryKegiatan {
     id: number;
+    /** The kegiatan name, always shown so a short uraian still says what was done. */
+    description: string;
+    date_start: string;
+    date_end: string;
+    /** The lines are the member's uraian capaian; false: they are the kegiatan name itself. */
+    from_note: boolean;
     lines: string[];
     target: number | null;
     capaian: number | null;
