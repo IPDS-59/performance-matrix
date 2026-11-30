@@ -2,6 +2,11 @@ import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import type { RkEntry, RkPanel } from '@/types';
 
+/** What a search matches for one member: their name, each kegiatan name, and every uraian sentence. */
+export function entryText(entry: RkEntry): string {
+    return [entry.name, ...entry.kegiatan.map(k => k.description), ...entry.lines].join(' ');
+}
+
 /** Entries that pass the search, the person filter and the "unread only" switch. */
 export function filterEntries(
     entries: RkEntry[],
@@ -12,7 +17,7 @@ export function filterEntries(
     return entries.filter(entry =>
         (opts.person === null || entry.employee_id === opts.person)
         && (!opts.onlyUnread || !opts.read.has(entry.employee_id))
-        && (!query || `${entry.name} ${entry.lines.join(' ')}`.toLowerCase().includes(query)));
+        && (!query || entryText(entry).toLowerCase().includes(query)));
 }
 
 /** "Sisipkan": adds one sentence after what the PJ already wrote. */

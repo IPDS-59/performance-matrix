@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import InputError from '@/Components/InputError.vue';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { appendSentence, filterEntries } from '@/composables/useRkRecap';
-import { achievementPercent, withUnit } from '@/composables/useAchievement';
+import { appendSentence, entryText, filterEntries } from '@/composables/useRkRecap';
+import { achievementPercent, periodText, withUnit } from '@/composables/useAchievement';
+import { useDateFormat } from '@/composables/useDateFormat';
 
 /**
  * One RK in a week or month. Left: what the members wrote (read only). Right: what the PJ
@@ -58,8 +59,10 @@ const tableQuery = ref('');
 const tableExpanded = ref(false);
 const tableMatches = computed(() => {
     const q = tableQuery.value.trim().toLowerCase();
-    return q ? props.panel.entries.filter(e => `${e.name} ${e.lines.join(' ')}`.toLowerCase().includes(q)) : props.panel.entries;
+    return q ? props.panel.entries.filter(e => entryText(e).toLowerCase().includes(q)) : props.panel.entries;
 });
+const { formatDate } = useDateFormat();
+const kegiatanDate = (k: { date_start: string; date_end: string }) => periodText({ ...k, time_start: null, time_end: null }, d => formatDate(d, { day: 'numeric', month: 'short' }));
 const tableRows = computed(() => (tableExpanded.value || tableQuery.value.trim() ? tableMatches.value : tableMatches.value.slice(0, PREVIEW)));
 
 const shown = computed(() => filterEntries(props.panel.entries, { query: query.value, onlyUnread: onlyUnread.value, person: person.value, read }));
@@ -127,7 +130,7 @@ const percent = computed(() => achievementPercent(form.capaian === '' ? null : N
                 <TableRow v-for="e in tableRows" :key="e.employee_id" class="cursor-pointer" tabindex="0" @click="dialogOpen = true; person = e.employee_id" @keydown.enter="dialogOpen = true; person = e.employee_id">
                     <TableCell class="whitespace-nowrap font-medium">{{ e.name }}</TableCell>
                     <!-- One line per kegiatan, with its own numbers: kegiatan with different satuan are not added up. -->
-                    <TableCell class="max-w-sm text-gray-600"><p v-for="k in e.kegiatan" :key="k.id" class="truncate">{{ k.lines[0] }}</p></TableCell>
+                    <TableCell class="max-w-sm text-gray-600"><p v-for="k in e.kegiatan" :key="k.id" class="truncate">{{ k.description }}</p></TableCell>
                     <TableCell class="tabular-nums"><p v-for="k in e.kegiatan" :key="k.id" class="whitespace-nowrap">{{ withUnit(k.target, k.unit) }}</p></TableCell>
                     <TableCell class="tabular-nums"><p v-for="k in e.kegiatan" :key="k.id" class="whitespace-nowrap">{{ withUnit(k.capaian, k.unit) }}<template v-if="achievementPercent(k.capaian, k.target) !== null"> ({{ achievementPercent(k.capaian, k.target) }}%)</template></p></TableCell>
                 </TableRow>
@@ -183,11 +186,14 @@ const percent = computed(() => achievementPercent(form.capaian === '' ? null : N
                             <li v-for="e in shown" :key="e.employee_id" class="rounded-lg border bg-white">
                                 <button type="button" class="flex w-full items-baseline gap-2 px-3 py-2 text-left text-sm" :aria-expanded="open.has(e.employee_id)" @click="toggle(e.employee_id)">
                                     <span class="whitespace-nowrap font-semibold">{{ e.name }}<span v-if="read.has(e.employee_id)" class="ml-1 text-green-700" aria-label="sudah dibaca">✓</span></span>
-                                    <span v-if="!open.has(e.employee_id)" class="min-w-0 flex-1 truncate text-gray-600">{{ e.lines[0] }}</span>
+                                    <span v-if="!open.has(e.employee_id)" class="min-w-0 flex-1 truncate text-gray-600">{{ e.kegiatan[0]?.description ?? e.lines[0] }}</span>
                                 </button>
                                 <div v-if="open.has(e.employee_id)" class="space-y-2 px-3 pb-3 text-sm">
                                     <!-- Each kegiatan with its own target and capaian; they are not added up. -->
                                     <div v-for="k in e.kegiatan" :key="k.id" class="space-y-1.5 border-t pt-2 first:border-t-0 first:pt-0">
+                                        <!-- The kegiatan name heads its uraian; without an uraian the name itself is the line to insert. -->
+                                        <p v-if="k.from_note" class="text-xs font-semibold text-gray-800">{{ k.description }} <span class="font-normal text-gray-500">· {{ kegiatanDate(k) }}</span></p>
+                                        <p v-else class="text-xs text-gray-500">{{ kegiatanDate(k) }} · belum ada uraian capaian</p>
                                         <div v-for="line in k.lines" :key="line" class="flex items-start gap-2">
                                             <span class="flex-1">{{ line }}</span>
                                             <Button size="sm" variant="outline" class="h-7 text-xs" :disabled="!editable" @click="insert(line)">Sisipkan</Button>

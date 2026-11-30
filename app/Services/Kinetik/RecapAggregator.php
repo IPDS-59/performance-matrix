@@ -210,8 +210,13 @@ class RecapAggregator
                 $kegiatan = $mine->map(function (PlanItem $i) {
                     $own = self::sentences($i->capaian_note);
 
+                    // The kegiatan name always goes along: a short uraian ("Monitoring telah dilakukan") alone does not say what was done.
                     return [
                         'id' => $i->id,
+                        'description' => trim((string) $i->description),
+                        'date_start' => Carbon::parse($i->date_start)->toDateString(),
+                        'date_end' => Carbon::parse($i->date_end ?? $i->date_start)->toDateString(),
+                        'from_note' => $own->isNotEmpty(),
                         'lines' => ($own->isNotEmpty() ? $own : self::sentences($i->description))->values()->all(),
                         'target' => $i->target !== null ? (float) $i->target : null,
                         'capaian' => $i->capaian !== null ? (float) $i->capaian : null,

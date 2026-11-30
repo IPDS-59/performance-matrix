@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { appendSentence, filterEntries, panelState } from '@/composables/useRkRecap';
+import { appendSentence, entryText, filterEntries, panelState } from '@/composables/useRkRecap';
 import type { RkEntry } from '@/types';
 
-const entry = (id: number, name: string, lines: string[]): RkEntry => ({ employee_id: id, name, lines, items: 1, kegiatan: [{ id, lines, target: null, capaian: null, unit: null }] });
+const entry = (id: number, name: string, lines: string[]): RkEntry => ({ employee_id: id, name, lines, items: 1, kegiatan: [{ id, description: `Kegiatan ${name}`, date_start: '2026-11-12', date_end: '2026-11-12', from_note: true, lines, target: null, capaian: null, unit: null }] });
 const entries = [entry(1, 'Bayu', ['Menyusun skema tabel.']), entry(2, 'Sukma', ['Membuat halaman rekap.']), entry(3, 'Ical', ['Sinkron kegiatan.'])];
 
 describe('filterEntries', () => {
@@ -39,5 +39,15 @@ describe('panelState', () => {
         expect(panelState({ recap: null })).toBe('empty');
         expect(panelState(recap({ paraphrase: 'x' }))).toBe('written');
         expect(panelState(recap({ paraphrase: null }))).toBe('empty');
+    });
+});
+
+describe('entryText', () => {
+    it('searches the kegiatan name too, not only the uraian capaian', () => {
+        const bayu = entry(1, 'Bayu', ['Monitoring telah dilakukan']);
+        bayu.kegiatan[0].description = 'Melakukan monitoring pengolahan sakernas';
+
+        expect(entryText(bayu)).toContain('sakernas');
+        expect(filterEntries([bayu], { query: 'sakernas', onlyUnread: false, person: null, read: new Set() })).toHaveLength(1);
     });
 });

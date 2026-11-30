@@ -385,6 +385,11 @@ it('shows the weekly panel of an RK with the members entries and the PJ recap', 
             ->where('panels.0.entries.0.kegiatan.0.target', 4)
             ->where('panels.0.entries.0.kegiatan.0.capaian', 3)
             ->where('panels.0.entries.0.kegiatan.0.unit', 'tabel')
+            // The kegiatan name always shows, so a short uraian like "Monitoring telah dilakukan" still says what was done (asked 2026-11-30).
+            ->where('panels.0.entries.0.kegiatan.0.from_note', true)
+            ->where('panels.0.entries.0.kegiatan.0.date_start', '2026-10-13')
+            ->where('panels.0.entries.0.kegiatan.1.description', 'Rapat')
+            ->where('panels.0.entries.0.kegiatan.1.from_note', false)
             ->where('panels.0.entries.0.kegiatan.1.lines', ['Rapat'])
             ->where('panels.0.entries.0.kegiatan.1.target', 1)
             ->missing('panels.0.entries.0.target')
