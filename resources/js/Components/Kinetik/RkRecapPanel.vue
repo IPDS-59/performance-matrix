@@ -126,9 +126,10 @@ const percent = computed(() => achievementPercent(form.capaian === '' ? null : N
             <TableBody>
                 <TableRow v-for="e in tableRows" :key="e.employee_id" class="cursor-pointer" tabindex="0" @click="dialogOpen = true; person = e.employee_id" @keydown.enter="dialogOpen = true; person = e.employee_id">
                     <TableCell class="whitespace-nowrap font-medium">{{ e.name }}</TableCell>
-                    <TableCell class="max-w-sm truncate text-gray-600">{{ e.lines[0] }}</TableCell>
-                    <TableCell class="tabular-nums">{{ withUnit(e.target, e.unit) }}</TableCell>
-                    <TableCell class="tabular-nums">{{ withUnit(e.capaian, e.unit) }}<template v-if="achievementPercent(e.capaian, e.target) !== null"> ({{ achievementPercent(e.capaian, e.target) }}%)</template></TableCell>
+                    <!-- One line per kegiatan, with its own numbers: kegiatan with different satuan are not added up. -->
+                    <TableCell class="max-w-sm text-gray-600"><p v-for="k in e.kegiatan" :key="k.id" class="truncate">{{ k.lines[0] }}</p></TableCell>
+                    <TableCell class="tabular-nums"><p v-for="k in e.kegiatan" :key="k.id" class="whitespace-nowrap">{{ withUnit(k.target, k.unit) }}</p></TableCell>
+                    <TableCell class="tabular-nums"><p v-for="k in e.kegiatan" :key="k.id" class="whitespace-nowrap">{{ withUnit(k.capaian, k.unit) }}<template v-if="achievementPercent(k.capaian, k.target) !== null"> ({{ achievementPercent(k.capaian, k.target) }}%)</template></p></TableCell>
                 </TableRow>
             </TableBody>
         </Table>
@@ -184,15 +185,18 @@ const percent = computed(() => achievementPercent(form.capaian === '' ? null : N
                                     <span class="whitespace-nowrap font-semibold">{{ e.name }}<span v-if="read.has(e.employee_id)" class="ml-1 text-green-700" aria-label="sudah dibaca">✓</span></span>
                                     <span v-if="!open.has(e.employee_id)" class="min-w-0 flex-1 truncate text-gray-600">{{ e.lines[0] }}</span>
                                 </button>
-                                <div v-if="open.has(e.employee_id)" class="space-y-1.5 px-3 pb-3 text-sm">
-                                    <div v-for="line in e.lines" :key="line" class="flex items-start gap-2">
-                                        <span class="flex-1">{{ line }}</span>
-                                        <Button size="sm" variant="outline" class="h-7 text-xs" :disabled="!editable" @click="insert(line)">Sisipkan</Button>
+                                <div v-if="open.has(e.employee_id)" class="space-y-2 px-3 pb-3 text-sm">
+                                    <!-- Each kegiatan with its own target and capaian; they are not added up. -->
+                                    <div v-for="k in e.kegiatan" :key="k.id" class="space-y-1.5 border-t pt-2 first:border-t-0 first:pt-0">
+                                        <div v-for="line in k.lines" :key="line" class="flex items-start gap-2">
+                                            <span class="flex-1">{{ line }}</span>
+                                            <Button size="sm" variant="outline" class="h-7 text-xs" :disabled="!editable" @click="insert(line)">Sisipkan</Button>
+                                        </div>
+                                        <p class="text-xs tabular-nums text-gray-700">
+                                            Target {{ withUnit(k.target, k.unit) }} · Capaian {{ withUnit(k.capaian, k.unit) }}
+                                            <template v-if="achievementPercent(k.capaian, k.target) !== null">({{ achievementPercent(k.capaian, k.target) }}%)</template>
+                                        </p>
                                     </div>
-                                    <p class="text-xs tabular-nums text-gray-700">
-                                        Target {{ withUnit(e.target, e.unit) }} · Capaian {{ withUnit(e.capaian, e.unit) }}
-                                        <template v-if="achievementPercent(e.capaian, e.target) !== null">({{ achievementPercent(e.capaian, e.target) }}%)</template>
-                                    </p>
                                     <p class="text-xs text-gray-600">Diisi {{ e.name.split(' ')[0] }} sendiri. PJ tidak mengubahnya.</p>
                                 </div>
                             </li>

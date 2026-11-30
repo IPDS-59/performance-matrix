@@ -241,9 +241,16 @@ export interface RecapRow {
 export interface RkEntry {
     employee_id: number;
     name: string;
-    /** One sentence each: the uraian capaian, else the kegiatan. */
+    /** One sentence each: the uraian capaian, else the kegiatan (all kegiatan together, for search). */
     lines: string[];
     items: number;
+    /** Each kegiatan with its own numbers; they are never added up across kegiatan. */
+    kegiatan: RkEntryKegiatan[];
+}
+
+export interface RkEntryKegiatan {
+    id: number;
+    lines: string[];
     target: number | null;
     capaian: number | null;
     unit: string | null;

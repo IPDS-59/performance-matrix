@@ -196,8 +196,9 @@ class RecapAggregator
     }
 
     /**
-     * One entry per member: their sentences (the uraian capaian, else the
-     * kegiatan), and their own target and capaian summed over their items.
+     * One entry per member: their kegiatan, each with its sentences (the uraian capaian, else the kegiatan) and its own
+     * target, capaian and satuan. The numbers are not added up: kegiatan with different satuan (7 Kali and 100 persen)
+     * made one meaningless total (asked 2026-11-30).
      *
      * @param  Collection<int, PlanItem>  $items
      * @return list<array<string, mixed>>
@@ -206,20 +207,24 @@ class RecapAggregator
     {
         return $items->groupBy('employee_id')
             ->map(function (Collection $mine) {
-                $sentences = $mine->flatMap(function (PlanItem $i) {
+                $kegiatan = $mine->map(function (PlanItem $i) {
                     $own = self::sentences($i->capaian_note);
 
-                    return $own->isNotEmpty() ? $own : self::sentences($i->description);
-                });
+                    return [
+                        'id' => $i->id,
+                        'lines' => ($own->isNotEmpty() ? $own : self::sentences($i->description))->values()->all(),
+                        'target' => $i->target !== null ? (float) $i->target : null,
+                        'capaian' => $i->capaian !== null ? (float) $i->capaian : null,
+                        'unit' => $i->target_unit,
+                    ];
+                })->values();
 
                 return [
                     'employee_id' => $mine->first()->employee_id,
                     'name' => $mine->first()->employee?->display_name ?? $mine->first()->employee?->name ?? 'Anggota',
-                    'lines' => $sentences->values()->all(),
+                    'lines' => $kegiatan->flatMap(fn (array $k) => $k['lines'])->values()->all(),
                     'items' => $mine->count(),
-                    'target' => $mine->whereNotNull('target')->isEmpty() ? null : (float) $mine->sum('target'),
-                    'capaian' => $mine->whereNotNull('capaian')->isEmpty() ? null : (float) $mine->sum('capaian'),
-                    'unit' => $mine->pluck('target_unit')->filter()->first(),
+                    'kegiatan' => $kegiatan->all(),
                 ];
             })
             ->sortBy(fn (array $entry) => mb_strtolower($entry['name']))

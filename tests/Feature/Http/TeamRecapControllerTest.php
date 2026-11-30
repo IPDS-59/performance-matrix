@@ -379,8 +379,16 @@ it('shows the weekly panel of an RK with the members entries and the PJ recap', 
             ->has('panels.0.entries', 1)
             ->where('panels.0.entries.0.name', 'Andi')
             ->where('panels.0.entries.0.lines', ['Skema selesai.', 'Migrasi jalan.', 'Rapat'])
-            ->where('panels.0.entries.0.target', 5)
-            ->where('panels.0.entries.0.capaian', 4));
+            // Each kegiatan keeps its own numbers: kegiatan with different satuan are never added up (asked 2026-11-30).
+            ->has('panels.0.entries.0.kegiatan', 2)
+            ->where('panels.0.entries.0.kegiatan.0.lines', ['Skema selesai.', 'Migrasi jalan.'])
+            ->where('panels.0.entries.0.kegiatan.0.target', 4)
+            ->where('panels.0.entries.0.kegiatan.0.capaian', 3)
+            ->where('panels.0.entries.0.kegiatan.0.unit', 'tabel')
+            ->where('panels.0.entries.0.kegiatan.1.lines', ['Rapat'])
+            ->where('panels.0.entries.0.kegiatan.1.target', 1)
+            ->missing('panels.0.entries.0.target')
+            ->missing('panels.0.entries.0.capaian'));
 });
 
 it('opens the weekly recap on the week of the latest plan item', function () {
