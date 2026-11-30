@@ -45,6 +45,31 @@ describe('buildRecapSheet', () => {
         expect(merges).toContainEqual({ s: { r: 1, c: 2 }, e: { r: 2, c: 2 } });
     });
 
+    it('lays out a month like the Rapat Bulanan sheet: deadline, permasalahan, solusi and RTL from the kendala tied to the RK', () => {
+        const data: RecapExport = {
+            period_type: 'month',
+            week_start: null,
+            teams: [{
+                team_name: 'MTI',
+                segments: [{ project_id: 1, project_name: 'PES SE2026', rows: [
+                    row({ pj_uraian: 'Monitoring PES', kendala_aggregated: 'Ana: hujan', issues: [
+                        { issue: 'SLS susah ditemui', solution: 'Pendataan malam', follow_up: 'Tim ACT', deadline: '2026-11-30', status: 'open' },
+                        { issue: 'Responden menolak', solution: null, follow_up: 'Libatkan pimpinan', deadline: '2026-12-04', status: 'open' },
+                    ] }),
+                    row({ row_key: '2:1', pj_uraian: 'Tanpa kendala' }),
+                ] }],
+                evidences: {},
+            }],
+        };
+
+        const { rows } = buildRecapSheet(data);
+
+        expect(rows[0].slice(8)).toEqual(['Deadline', 'Permasalahan', 'Solusi', 'Rencana Tindak Lanjut']);
+        // The PJ's kendala first, numbered when there are several, then what the members wrote.
+        expect(rows[1].slice(8)).toEqual(['30 November 2026\n4 Desember 2026', '1. SLS susah ditemui\n2. Responden menolak\nAna: hujan', '1. Pendataan malam', '1. Tim ACT\n2. Libatkan pimpinan']);
+        expect(rows[2].slice(8)).toEqual([null, null, null, null]);
+    });
+
     it('adds the FRA follow-up columns for a quarterly export', () => {
         const { rows } = buildRecapSheet({
             period_type: 'quarter',

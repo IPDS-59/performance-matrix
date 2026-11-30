@@ -225,6 +225,8 @@ export interface RecapRow {
     confirmed_by?: string | null;
     /** The PJ's paraphrase. */
     pj_uraian?: string | null;
+    /** Month only: the kendala the PJ tied to this RK in Kendala Bulanan. */
+    issues?: RecapIssue[];
     is_overridden: boolean;
     pic_employee_id?: number | null;
     // Quarterly (FRA) only
@@ -934,10 +936,22 @@ export interface SkpRatingRow {
     umpanbalik: string | null;
 }
 
+/** A kendala on its RK's row of the monthly recap. */
+export interface RecapIssue {
+    issue: string;
+    solution: string | null;
+    follow_up: string | null;
+    deadline: string | null;
+    status: 'open' | 'in_progress' | 'done';
+}
+
 /** One kendala of a team in one month (Kendala Bulanan). */
 export interface TeamIssueRow {
     id: number;
     month: number;
+    /** The RK it belongs to, or null for a team-wide kendala. */
+    performance_plan_id: number | null;
+    rk_label: string | null;
     issue: string;
     solution: string | null;
     follow_up: string | null;

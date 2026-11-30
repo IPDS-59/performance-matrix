@@ -14,9 +14,32 @@ const FRA_TEXT_HEADER = ['Permasalahan', 'Solusi', 'Rencana Tindak Lanjut'];
 const KENDALA_HEADER = 'Permasalahan';
 const WEEK_HEADER = ['Notula', 'Dokumentasi', 'Daftar Hadir'];
 const FRA_HEADER = ['Link Bukti Tindak Lanjut', 'PIC', 'Batas Waktu'];
+// The Rapat Bulanan sheet: deadline, permasalahan, solusi and RTL per row, from the kendala the PJ tied to the RK.
+const MONTH_HEADER = ['Deadline', 'Permasalahan', 'Solusi', 'Rencana Tindak Lanjut'];
 
 function uraianOf(row: RecapRow): string | null {
     return row.pj_uraian || row.uraian_aggregated || null;
+}
+
+const longDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** One line per kendala, numbered when the RK has several (the number stays with its kendala when a field is empty). */
+function listed(values: Array<string | null | undefined>, numbered: boolean, extra: string | null = null): string | null {
+    const lines = values.flatMap((v, i) => (v?.trim() ? [numbered ? `${i + 1}. ${v.trim()}` : v.trim()] : []));
+    if (extra?.trim()) lines.push(extra.trim());
+    return lines.length ? lines.join('\n') : null;
+}
+
+/** The month's deadline, permasalahan, solusi and RTL cells of one row: the PJ's kendala first, then the members' own. */
+function monthCells(row: RecapRow): Cell[] {
+    const issues = row.issues ?? [];
+    const many = issues.length > 1;
+    return [
+        listed(issues.map(i => (i.deadline ? longDate(i.deadline) : null)), false),
+        listed(issues.map(i => i.issue), many, row.kendala_aggregated ?? null),
+        listed(issues.map(i => i.solution), many),
+        listed(issues.map(i => i.follow_up), many),
+    ];
 }
 
 /**
@@ -27,8 +50,8 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
     const type = data.period_type;
     const header = [
         ...BASE_HEADER,
-        // The meeting sheets (week, month) carry the Permasalahan the old Excel had; the quarter has its own text columns.
-        ...(type === 'quarter' ? [...FRA_TEXT_HEADER, ...FRA_HEADER] : [KENDALA_HEADER]),
+        // The week carries the Permasalahan the old Excel had, the month the Rapat Bulanan columns; the quarter has its own text columns.
+        ...(type === 'quarter' ? [...FRA_TEXT_HEADER, ...FRA_HEADER] : type === 'month' ? MONTH_HEADER : [KENDALA_HEADER]),
         ...(type === 'week' ? WEEK_HEADER : []),
     ];
     const evidenceAt = BASE_HEADER.length + 1;
@@ -56,6 +79,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
             seg.rows.forEach((row) => {
                 const line: Cell[] = [null, null, null, row.rk_description, uraianOf(row), row.target, row.realization, row.achievement];
                 if (type === 'quarter') line.push(row.obstacle || row.kendala_aggregated || null, row.solution, row.follow_up_plan, row.follow_up_evidence_url ?? null, row.follow_up_pic ?? null, row.follow_up_deadline ?? null);
+                else if (type === 'month') line.push(...monthCells(row));
                 else line.push(row.kendala_aggregated ?? null);
                 if (type === 'week') line.push(null, null, null);
                 rows.push(line);
