@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import RecapPeriodTable from '@/Components/Kinetik/RecapPeriodTable.vue';
 import MeetingResultTable from '@/Components/Kinetik/MeetingResultTable.vue';
 import { useRecapExport } from '@/composables/useRecapExport';
+import RecapSheetTab from '@/Components/Kinetik/RecapSheetTab.vue';
 
 const props = defineProps<{
     teams: TeamOption[];
@@ -49,6 +50,10 @@ const selected = ref<number | null>(props.panels[0]?.performance_plan_id ?? null
 const panel = computed(() => props.panels.find(p => p.performance_plan_id === selected.value) ?? props.panels[0] ?? null);
 // Only the PJ writes for the RK.
 const canEdit = computed(() => props.canManage);
+
+// "Isi per RK" is where the PJ writes; "Tabel Rapat Bulanan" reads the month as the Rapat Bulanan sheet, the same as "Unduh Excel".
+const tab = ref<'isi' | 'lembar'>('isi');
+const teamName = computed(() => props.teams.find(t => t.id === props.selectedTeamId)?.name ?? '');
 </script>
 
 <template>
@@ -97,10 +102,19 @@ const canEdit = computed(() => props.canManage);
             <MeetingResultTable v-if="selectedTeamId && memberView" title="Hasil rapat bulanan" :segments="results ?? []" :evidences="evidences ?? []" />
 
             <template v-else-if="selectedTeamId">
-                <p v-if="!panels.length" class="rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">Tim ini belum punya RK.</p>
-                <template v-else-if="panel">
-                    <RkPicker v-model="selected" :panels="panels" />
-                    <RkRecapPanel :panel="panel" :team-id="selectedTeamId" period-type="month" :period-start="periodStart" :can-edit="canEdit" />
+                <div class="mb-4 inline-flex rounded-lg border bg-white p-1" role="tablist" aria-label="Tampilan parafrase">
+                    <button type="button" role="tab" :aria-selected="tab === 'isi'" :class="['rounded-md px-3 py-1.5 text-sm font-medium', tab === 'isi' ? 'bg-primary text-primary-foreground' : 'text-gray-700']" @click="tab = 'isi'">Isi per RK</button>
+                    <button type="button" role="tab" :aria-selected="tab === 'lembar'" :class="['rounded-md px-3 py-1.5 text-sm font-medium', tab === 'lembar' ? 'bg-primary text-primary-foreground' : 'text-gray-700']" @click="tab = 'lembar'">Tabel Rapat Bulanan</button>
+                </div>
+
+                <RecapSheetTab v-if="tab === 'lembar'" title="Tabel Rapat Bulanan" period-type="month" :team-name="teamName" :results="results ?? []" empty-text="Belum ada parafrase PJ untuk bulan ini." />
+
+                <template v-else>
+                    <p v-if="!panels.length" class="rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">Tim ini belum punya RK.</p>
+                    <template v-else-if="panel">
+                        <RkPicker v-model="selected" :panels="panels" />
+                        <RkRecapPanel :panel="panel" :team-id="selectedTeamId" period-type="month" :period-start="periodStart" :can-edit="canEdit" />
+                    </template>
                 </template>
             </template>
             </template>

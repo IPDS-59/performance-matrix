@@ -209,7 +209,8 @@ class TeamRecapController extends Controller
             'teams' => $this->teamOptions($teams),
             'selectedTeamId' => $team?->id,
             'memberView' => $memberView,
-            'results' => $memberView ? $this->meetingResults($this->aggregator->monthly($team, $year, $month)) : [],
+            // The PJ reads the same rows as a sheet ("Tabel Rapat Bulanan"); a member reads the results without the members' own text.
+            'results' => $team === null ? [] : ($memberView ? $this->meetingResults($this->aggregator->monthly($team, $year, $month)) : $this->aggregator->monthly($team, $year, $month)),
             'evidences' => $team ? TeamRecapEvidence::where('team_id', $team->id)->where('period_type', 'month')
                 ->where('period_year', $year)->where('period_month', $month)->latest()->get() : [],
             'panels' => $team !== null && ! $memberView ? $this->aggregator->panels($team, 'month', Carbon::create($year, $month, 1)) : [],
