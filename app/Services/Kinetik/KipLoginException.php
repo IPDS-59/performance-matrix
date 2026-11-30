@@ -14,6 +14,7 @@ class KipLoginException extends RuntimeException
         public readonly bool $rejected = false,
         public readonly ?array $pending = null,
         public readonly bool $otpInvalid = false,
+        public readonly bool $ssoAccepted = false,
     ) {
         parent::__construct($message);
     }
@@ -40,6 +41,15 @@ class KipLoginException extends RuntimeException
     public static function otpInvalid(array $pending): self
     {
         return new self('SSO rejected the one-time code', false, $pending, true);
+    }
+
+    /**
+     * SSO accepted the credentials (and the code) and sent the browser on to kipApp, but kipApp gave no token.
+     * The member is who they say they are; only the kipApp link is missing.
+     */
+    public static function noToken(string $detail, bool $ssoAccepted): self
+    {
+        return new self('kipApp callback gave no token ('.$detail.')', ssoAccepted: $ssoAccepted);
     }
 
     public function needsOtp(): bool

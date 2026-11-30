@@ -102,6 +102,13 @@ class LoginRequest extends FormRequest
             }
             Log::warning('kipApp SSO login unavailable', ['email' => $email, 'reason' => $e->getMessage()]);
 
+            // SSO accepted the password but kipApp gave no token: the member is verified, only the kipApp link is missing.
+            if ($e->ssoAccepted) {
+                Auth::login($user, $this->boolean('remember'));
+
+                return true;
+            }
+
             // SSO is down: accept the password only if an earlier SSO login already synced it.
             return $user->memberKipCredential()->exists()
                 && Auth::attempt(['email' => $email, 'password' => $password], $this->boolean('remember'));

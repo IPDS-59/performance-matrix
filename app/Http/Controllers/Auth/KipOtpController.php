@@ -50,6 +50,14 @@ class KipOtpController extends Controller
                 throw ValidationException::withMessages(['otp' => 'Kode OTP salah atau sudah berganti. Coba kode terbaru.']);
             }
             $challenge->clear();
+            if ($e->ssoAccepted && ! Auth::check()) {
+                // SSO took the password and the code, kipApp gave no token: let the member in, the kipApp link can wait.
+                Log::warning('kipApp SSO OTP accepted without token', ['user_id' => $user->id, 'reason' => $e->getMessage()]);
+                Auth::login($user, $state['remember']);
+                $request->session()->regenerate();
+
+                return redirect()->intended(route('dashboard', absolute: false));
+            }
             if (! $e->otpInvalid) {
                 Log::warning('kipApp SSO OTP unavailable', ['user_id' => $user->id, 'reason' => $e->getMessage()]);
             }
