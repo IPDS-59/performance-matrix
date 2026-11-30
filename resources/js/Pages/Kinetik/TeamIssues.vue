@@ -22,6 +22,8 @@ const props = defineProps<{
     year: number;
     quarter: number;
     issues: TeamIssueRow[];
+    /** The team's RK; a kendala tied to one shows on that RK's row of the monthly recap. Empty until the release's migration ran. */
+    rkOptions?: Array<{ value: number; label: string }>;
     canManage: boolean;
 }>();
 
@@ -48,6 +50,7 @@ const form = useForm({
     team_id: props.selectedTeamId as number | null,
     year: props.year,
     month: quarterMonths.value[0],
+    performance_plan_id: null as number | null,
     issue: '',
     solution: '',
     follow_up: '',
@@ -63,6 +66,7 @@ function openForm(row: TeamIssueRow | null) {
     form.team_id = props.selectedTeamId;
     form.year = props.year;
     form.month = row?.month ?? quarterMonths.value[0];
+    form.performance_plan_id = row?.performance_plan_id ?? null;
     form.issue = row?.issue ?? '';
     form.solution = row?.solution ?? '';
     form.follow_up = row?.follow_up ?? '';
@@ -146,7 +150,10 @@ async function copyForExcel() {
                 <tbody class="divide-y">
                     <tr v-for="row in issues" :key="row.id" class="align-top">
                         <td class="whitespace-nowrap px-3 py-3 font-medium">{{ MONTHS[row.month - 1] }}</td>
-                        <td class="max-w-xs whitespace-pre-line px-3 py-3">{{ row.issue }}</td>
+                        <td class="max-w-xs whitespace-pre-line px-3 py-3">
+                            {{ row.issue }}
+                            <span v-if="row.rk_label" class="mt-1 block text-xs text-gray-600">RK: {{ row.rk_label }}</span>
+                        </td>
                         <td class="max-w-xs whitespace-pre-line px-3 py-3">{{ row.solution || '–' }}</td>
                         <td class="max-w-xs whitespace-pre-line px-3 py-3">{{ row.follow_up || '–' }}</td>
                         <td class="px-3 py-3">{{ row.pic || '–' }}</td>
@@ -180,6 +187,12 @@ async function copyForExcel() {
                     </Select>
                     <InputError :message="form.errors.status" />
                 </div>
+            </div>
+            <div v-if="rkOptions?.length" class="space-y-1.5">
+                <Label>RK (opsional)</Label>
+                <SearchableSelect :model-value="form.performance_plan_id" :options="rkOptions" placeholder="Kendala tim (tanpa RK)" search-placeholder="Cari RK atau projek..." empty-label="— Kendala tim (tanpa RK) —" @update:model-value="(v) => (form.performance_plan_id = v as number | null)" />
+                <p class="text-xs text-gray-600">Bila dipilih, kendala ini tampil di baris RK tersebut pada Tabel Rapat Bulanan dan Unduh Excel bulanan.</p>
+                <InputError :message="form.errors.performance_plan_id" />
             </div>
             <div class="space-y-1.5"><Label for="ti-issue">Kendala yang dihadapi</Label><Textarea id="ti-issue" v-model="form.issue" :rows="3" required /><InputError :message="form.errors.issue" /></div>
             <div class="space-y-1.5"><Label for="ti-solution">Solusi yang sudah dilakukan</Label><Textarea id="ti-solution" v-model="form.solution" :rows="2" /><InputError :message="form.errors.solution" /></div>

@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\RecapOverride;
 use App\Models\RkRecap;
 use App\Models\Team;
+use App\Models\TeamIssue;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -77,7 +78,27 @@ class RecapAggregator
      */
     public function monthly(Team $team, int $year, int $month): array
     {
-        return $this->segments($team, 'month', Carbon::create($year, $month, 1), $this->noOverrides());
+        // The kendala the PJ tied to an RK this month go on that RK's row, like the Rapat Bulanan sheet's permasalahan,
+        // solusi, RTL and deadline columns. An RK with only a kendala still gets its row.
+        $issues = TeamIssue::linksRk()
+            ? TeamIssue::where('team_id', $team->id)->where('year', $year)->where('month', $month)->whereNotNull('performance_plan_id')
+                ->orderBy('id')->get()->groupBy('performance_plan_id')
+            : collect();
+        $segments = $this->segments($team, 'month', Carbon::create($year, $month, 1), $this->noOverrides(), $issues->keys());
+
+        return array_map(fn (array $segment) => [
+            ...$segment,
+            'rows' => array_map(fn (array $row) => [
+                ...$row,
+                'issues' => $issues->get($row['performance_plan_id'], collect())->map(fn (TeamIssue $i) => [
+                    'issue' => $i->issue,
+                    'solution' => $i->solution,
+                    'follow_up' => $i->follow_up,
+                    'deadline' => $i->deadline?->toDateString(),
+                    'status' => $i->status,
+                ])->values()->all(),
+            ], $segment['rows']),
+        ], $segments);
     }
 
     /**
@@ -277,7 +298,7 @@ class RecapAggregator
      * @param  Collection<string, RecapOverride>  $overrides
      * @return array<int, array<string, mixed>>
      */
-    private function segments(Team $team, string $type, Carbon $start, Collection $overrides): array
+    private function segments(Team $team, string $type, Carbon $start, Collection $overrides, ?Collection $extraPlanIds = null): array
     {
         [$from, $to] = $this->range($type, $start);
         $items = $this->items($team, $type, $from, $to)->groupBy('performance_plan_id');
@@ -285,7 +306,7 @@ class RecapAggregator
             ? $this->monthRecaps($team, $from, $to)
             : RkRecap::forPeriod($team->id, $type, $from->toDateString())->get()->groupBy('performance_plan_id');
 
-        $planIds = $items->keys()->merge($recaps->keys())->unique();
+        $planIds = $items->keys()->merge($recaps->keys())->merge($extraPlanIds ?? collect())->unique();
         $plans = PerformancePlan::with('project', 'team')->whereIn('id', $planIds)->get();
 
         return $plans
