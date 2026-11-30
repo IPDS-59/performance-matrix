@@ -7,7 +7,7 @@ import RkPicker from '@/Components/Kinetik/RkPicker.vue';
 import RkRecapPanel from '@/Components/Kinetik/RkRecapPanel.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import type { MemberCompleteness, PeriodRow, RecapSegment, RkPanel, TeamOption, TeamRecapEvidence, TeamWeekPlan } from '@/types';
+import type { MemberCompleteness, PeriodRow, RecapExport, RecapSegment, RkPanel, TeamOption, TeamRecapEvidence, TeamWeekPlan } from '@/types';
 import TeamMeetingTable from '@/Components/Kinetik/TeamMeetingTable.vue';
 import MeetingResultTable from '@/Components/Kinetik/MeetingResultTable.vue';
 import RecapPeriodTable from '@/Components/Kinetik/RecapPeriodTable.vue';
@@ -18,7 +18,8 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { ExternalLink, Trash2 } from 'lucide-vue-next';
 import InputError from '@/Components/InputError.vue';
-import { useRecapExport } from '@/composables/useRecapExport';
+import { paraphrasedOnly, useRecapExport } from '@/composables/useRecapExport';
+import RecapSheetView from '@/Components/Kinetik/RecapSheetView.vue';
 import { useDateFormat } from '@/composables/useDateFormat';
 import { evidenceTypeLabel, useRecapEvidence } from '@/composables/useRkRecap';
 
@@ -69,6 +70,24 @@ const selected = ref<number | null>(props.panels[0]?.performance_plan_id ?? null
 const panel = computed(() => props.panels.find(p => p.performance_plan_id === selected.value) ?? props.panels[0] ?? null);
 // Only the PJ writes for the RK.
 const canEdit = computed(() => props.canManage);
+
+// "Isi per RK" is where the PJ writes; "Tabel Rapat Mingguan" reads the week as the Rapat Mingguan sheet, the same as "Unduh Excel".
+const tab = ref<'isi' | 'lembar'>('isi');
+const onlyWritten = ref(true);
+const sheetData = computed<RecapExport>(() => {
+    const byType = (type: TeamRecapEvidence['type']) => props.evidences.filter(e => e.type === type).map(e => e.url);
+    const all = props.results ?? [];
+    return {
+        period_type: 'week',
+        week_start: props.weekStart,
+        teams: [{
+            team_name: props.teams.find(t => t.id === props.selectedTeamId)?.name ?? '',
+            segments: onlyWritten.value ? paraphrasedOnly(all) : all,
+            evidences: { notula: byType('notula'), photo: byType('photo'), attendance: byType('attendance') },
+        }],
+    };
+});
+const writtenCount = computed(() => paraphrasedOnly(props.results ?? []).reduce((n, s) => n + s.rows.length, 0));
 </script>
 
 <template>
@@ -125,10 +144,29 @@ const canEdit = computed(() => props.canManage);
             <MeetingResultTable v-if="selectedTeamId && memberView" title="Hasil rapat mingguan" :segments="results ?? []" />
 
             <template v-else-if="selectedTeamId">
-                <p v-if="!panels.length" class="mb-6 rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">Tim ini belum punya RK.</p>
-                <template v-else-if="panel">
-                    <RkPicker v-model="selected" :panels="panels" />
-                    <RkRecapPanel class="mb-4" :panel="panel" :team-id="selectedTeamId" period-type="week" :period-start="weekStart" :can-edit="canEdit" />
+                <div class="mb-4 inline-flex rounded-lg border bg-white p-1" role="tablist" aria-label="Tampilan parafrase">
+                    <button type="button" role="tab" :aria-selected="tab === 'isi'" :class="['rounded-md px-3 py-1.5 text-sm font-medium', tab === 'isi' ? 'bg-primary text-primary-foreground' : 'text-gray-700']" @click="tab = 'isi'">Isi per RK</button>
+                    <button type="button" role="tab" :aria-selected="tab === 'lembar'" :class="['rounded-md px-3 py-1.5 text-sm font-medium', tab === 'lembar' ? 'bg-primary text-primary-foreground' : 'text-gray-700']" @click="tab = 'lembar'">Tabel Rapat Mingguan</button>
+                </div>
+
+                <section v-if="tab === 'lembar'" class="mb-6" aria-label="Tabel Rapat Mingguan">
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs text-gray-600">Susunan sama dengan "Unduh Excel" (format Rapat Mingguan). {{ writtenCount }} RK sudah diparafrase PJ.</p>
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <input v-model="onlyWritten" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
+                            Hanya RK yang sudah diparafrase
+                        </label>
+                    </div>
+                    <p v-if="onlyWritten && !writtenCount" class="rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">Belum ada parafrase PJ untuk minggu ini.</p>
+                    <RecapSheetView v-else :data="sheetData" />
+                </section>
+
+                <template v-else>
+                    <p v-if="!panels.length" class="mb-6 rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">Tim ini belum punya RK.</p>
+                    <template v-else-if="panel">
+                        <RkPicker v-model="selected" :panels="panels" />
+                        <RkRecapPanel class="mb-4" :panel="panel" :team-id="selectedTeamId" period-type="week" :period-start="weekStart" :can-edit="canEdit" />
+                    </template>
                 </template>
 
                 <div class="mb-6 space-y-3">

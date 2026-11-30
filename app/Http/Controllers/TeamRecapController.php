@@ -97,7 +97,8 @@ class TeamRecapController extends Controller
             'year' => $monday->year,
             'month' => $monday->month,
             'memberView' => $memberView,
-            'results' => $memberView ? $this->meetingResults($this->aggregator->weekly($team, $weekStart)) : [],
+            // The PJ reads the same rows as a sheet ("Tabel Rapat Mingguan"); a member reads the results without the members' own text.
+            'results' => $team === null ? [] : ($memberView ? $this->meetingResults($this->aggregator->weekly($team, $weekStart)) : $this->aggregator->weekly($team, $weekStart)),
             'panels' => $full ? $this->aggregator->panels($team, 'week', $monday) : [],
             'evidences' => $evidences,
             'weekStart' => $weekStart,

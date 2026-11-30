@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import * as XLSX from 'xlsx';
-import type { RecapExport, RecapPeriodType, RecapRow } from '@/types';
+import type { RecapExport, RecapPeriodType, RecapRow, RecapSegment } from '@/types';
 
 type Cell = string | number | null;
 
@@ -72,6 +72,34 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
     });
 
     return { rows, merges };
+}
+
+export interface SheetCell {
+    col: number;
+    value: Cell;
+    rowspan: number;
+}
+
+/**
+ * The sheet as HTML table cells: a merged range becomes one cell with a rowspan, and the cells it covers are left out,
+ * so the page shows the same blocks as the downloaded Excel.
+ */
+export function sheetCells(sheet: RecapSheet): SheetCell[][] {
+    const span = new Map<string, number>();
+    const covered = new Set<string>();
+    for (const m of sheet.merges) {
+        span.set(`${m.s.r}:${m.s.c}`, m.e.r - m.s.r + 1);
+        for (let r = m.s.r + 1; r <= m.e.r; r++) covered.add(`${r}:${m.s.c}`);
+    }
+
+    return sheet.rows.map((cells, r) => cells.flatMap((value, col) => (covered.has(`${r}:${col}`) ? [] : [{ col, value, rowspan: span.get(`${r}:${col}`) ?? 1 }])));
+}
+
+/** Only the RK the PJ has written a paraphrase for; a Projek left without any is dropped. */
+export function paraphrasedOnly(segments: RecapSegment[]): RecapSegment[] {
+    return segments
+        .map(seg => ({ ...seg, rows: seg.rows.filter(row => !!row.pj_uraian?.trim()) }))
+        .filter(seg => seg.rows.length > 0);
 }
 
 /**

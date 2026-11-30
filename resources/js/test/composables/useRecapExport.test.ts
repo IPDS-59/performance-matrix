@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildRecapSheet } from '@/composables/useRecapExport';
+import { buildRecapSheet, paraphrasedOnly, sheetCells } from '@/composables/useRecapExport';
 import type { RecapExport, RecapRow } from '@/types';
 
 function row(overrides: Partial<RecapRow> = {}): RecapRow {
@@ -58,5 +58,32 @@ describe('buildRecapSheet', () => {
 
         expect(rows[0].slice(-3)).toEqual(['Link Bukti Tindak Lanjut', 'PIC', 'Batas Waktu']);
         expect(rows[1].slice(-2)).toEqual(['Dewi', '2026-07-01']);
+    });
+});
+
+describe('sheetCells', () => {
+    it('turns merged ranges into rowspans and leaves out the cells they cover, like the sheet in Excel', () => {
+        const cells = sheetCells({
+            rows: [['No', 'Tim', 'Uraian'], [1, 'MTI', 'a'], [null, null, 'b'], [2, 'Umum', 'c']],
+            merges: [{ s: { r: 1, c: 0 }, e: { r: 2, c: 0 } }, { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } }],
+        });
+
+        expect(cells[1]).toEqual([{ col: 0, value: 1, rowspan: 2 }, { col: 1, value: 'MTI', rowspan: 2 }, { col: 2, value: 'a', rowspan: 1 }]);
+        expect(cells[2]).toEqual([{ col: 2, value: 'b', rowspan: 1 }]);
+        expect(cells[3].map(c => c.value)).toEqual([2, 'Umum', 'c']);
+    });
+});
+
+describe('paraphrasedOnly', () => {
+    it('keeps the RK the PJ has written, and drops a Projek left without any', () => {
+        const segments = [
+            { project_id: 1, project_name: 'A', rows: [row({ pj_uraian: 'ditulis' }), row({ row_key: '2:1', pj_uraian: '  ' })] },
+            { project_id: 2, project_name: 'B', rows: [row({ row_key: '1:2' })] },
+        ];
+
+        const kept = paraphrasedOnly(segments);
+
+        expect(kept).toHaveLength(1);
+        expect(kept[0].rows.map(r => r.pj_uraian)).toEqual(['ditulis']);
     });
 });

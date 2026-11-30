@@ -644,6 +644,25 @@ it('shows a plain member the meeting results of a week and of a month, but not t
     $this->actingAs($pjUser)->get($week)->assertInertia(fn ($page) => $page->where('memberView', false)->has('plans', 2));
 });
 
+it('gives the PJ the rows of the week for "Lembar seperti Excel", the same as the download', function () {
+    [, $me, $team] = memberOfTeam();
+    $plan = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK Pengolahan']);
+    recapItem($team, $me, $plan, ['description' => 'Kegiatan saya']);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'week', 'period_start' => '2026-10-12', 'paraphrase' => 'Hasil minggu', 'target' => 10, 'capaian' => 8]);
+    $pjUser = staffUser();
+    $pj = Employee::factory()->create(['user_id' => $pjUser->id]);
+    $team->update(['leader_id' => $pj->id]);
+    $pj->teams()->attach($team->id, ['role' => 'leader', 'is_primary' => true]);
+
+    $this->actingAs($pjUser)->get(route('team-recap.weekly', ['team' => $team->id, 'week' => '2026-10-12']))->assertInertia(fn ($page) => $page
+        ->where('memberView', false)
+        ->where('results.0.rows.0.rk_description', 'RK Pengolahan')
+        ->where('results.0.rows.0.pj_uraian', 'Hasil minggu')
+        ->where('results.0.rows.0.achievement', 80)
+        // The PJ's sheet keeps the members' own text, like the Excel file.
+        ->tap(fn ($p) => expect($p->toArray()['props']['results'][0]['rows'][0]['uraian_aggregated'])->not->toBeNull()));
+});
+
 it('keeps Review Bersama monthly for the head, while the PJ and admins still choose the period', function () {
     $this->actingAs(headUser())->get(route('team-recap.overview', ['period_type' => 'week']))
         ->assertInertia(fn ($page) => $page->where('periodType', 'month')->where('monthlyOnly', true));
