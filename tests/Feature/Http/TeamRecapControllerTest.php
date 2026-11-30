@@ -719,7 +719,8 @@ it('gives the meeting last week and this week, lists who did not plan, and lets 
     $this->actingAs($pjUser)->get(route('team-recap.weekly', ['team' => $team->id, 'week' => '2026-11-02']))->assertInertia(fn ($page) => $page
         ->has('lastPlans', 2)->where('lastPlans.0.continued', true)
         ->has('plans', 1)->where('plans.0.continued', true)
-        ->where('noPlan.last.0.name', fn ($name) => in_array($name, ['Anggota Belum Rencana', $idle->display_name ?? $idle->name], true))
+        // The list is sorted by name and also holds the PJ, whose factory name is random, so look for the member anywhere in it.
+        ->where('noPlan.last', fn ($list) => collect($list)->pluck('name')->contains($idle->display_name ?? $idle->name))
         ->has('noPlan.this', 2));
 
     $this->actingAs($pjUser)->patch(route('plan-items.result', $lastWeek), ['capaian' => 4, 'progress' => 100, 'kendala' => 'Sinyal buruk di dua kecamatan'])->assertSessionHasNoErrors();
