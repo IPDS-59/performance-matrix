@@ -543,6 +543,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 body: [
                     'Halaman ini dibuka dengan daftar bulan untuk tim yang dipilih. Pilih satu bulan, lalu satu minggu. Tiap baris menunjukkan jumlah kegiatan, berapa RK yang punya kegiatan, berapa yang parafrasenya sudah ditulis, dan statusnya (Belum ada kegiatan, Belum ditulis, Sedang ditulis, atau Selesai ditulis; artinya ada di bagian "Arti status"). Pemilih tim dan tahun ada di atas daftar.',
                     'Di dalam sebuah minggu, parafrase RK ada di paling atas karena itulah isi rapat. Di bawahnya ada dua tabel seperti Excel lama, "Realisasi minggu lalu" dan "Rencana minggu ini", lalu bagian "Kelengkapan anggota" yang menunjukkan siapa yang belum mengisi capaian. Tiap bagian bisa dilipat dengan menekan judulnya. Ingatkan anggota sebelum rapat.',
+                    'Tab "Tabel Rapat Mingguan" di atas parafrase menampilkan parafrase minggu itu dalam satu tabel dengan susunan Excel Rapat Mingguan yang lama, sama seperti "Unduh Excel": No, Tim PJK, Projek, Rencana Kinerja, Uraian, Target, Realisasi, Capaian, Permasalahan, serta tautan Notula, Dokumentasi, dan Daftar Hadir. Awalnya hanya RK yang sudah diparafrase yang tampil. Hapus centang "Hanya RK yang sudah diparafrase" untuk melihat semua RK. Tab "Isi per RK" tetap tempat menulis parafrase.',
                 ],
             },
             {
