@@ -763,6 +763,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 title: 'Baca tabel per tim',
                 body: [
                     'Setiap baris adalah satu tim, dengan nama PJ di bawah namanya, rata-rata capaian, jumlah parafrase yang sudah ditulis, dan status.',
+                    'Untuk mingguan dan bulanan, bila PJ sudah menulis parafrase, rata-rata capaian tim hanya dihitung dari RK yang sudah diparafrase, sama dengan Tabel Rapat Mingguan atau Bulanan. Tim yang belum punya parafrase tetap dihitung dari semua RK dengan angka kegiatan anggota.',
                     'Klik judul kolom Capaian untuk mengurutkan: pertama dari tertinggi, kedua dari terendah, ketiga kembali ke urutan awal. Tim tanpa data selalu di bawah.',
                     'Klik panah di depan nama tim untuk melihat semua projek tim itu beserta PIC / ketua projek, jumlah anggota, baris RK dan capaian per projek.',
                     'Pada periode mingguan ada kolom "Anggota lengkap".',

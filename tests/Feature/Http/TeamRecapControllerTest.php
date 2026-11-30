@@ -693,6 +693,27 @@ it('gives the PJ the rows of the month for "Tabel Rapat Bulanan", the same as th
         ->where('results.0.rows.0.achievement', 80));
 });
 
+it('averages only the paraphrased RK in Review Bersama once the team has any, like the monthly meeting table', function () {
+    [, $me, $team] = memberOfTeam();
+    $written = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK dirapatkan']);
+    $open = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK belum dirapatkan']);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $written->id, 'period_type' => 'month', 'period_start' => '2026-10-01', 'paraphrase' => 'Hasil bulan', 'target' => 10, 'capaian' => 9]);
+    recapItem($team, $me, $open, ['target' => 4, 'capaian' => 0]);
+
+    // A team without any paraphrase still shows the members' numbers.
+    [, $other, $quiet] = memberOfTeam();
+    $plain = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $quiet->id]);
+    recapItem($quiet, $other, $plain, ['target' => 4, 'capaian' => 2]);
+
+    $this->actingAs(adminUser())->get(route('team-recap.overview', ['period_type' => 'month', 'year' => 2026, 'month' => 10]))
+        ->assertInertia(function ($page) use ($team, $quiet) {
+            $teams = collect($page->toArray()['props']['teams'])->keyBy('id');
+            expect($teams[$team->id]['avg_achievement'])->toBe(90)
+                ->and($teams[$team->id]['rows'])->toBe(2)
+                ->and($teams[$quiet->id]['avg_achievement'])->toBe(50);
+        });
+});
+
 it('keeps Review Bersama monthly for the head, while the PJ and admins still choose the period', function () {
     $this->actingAs(headUser())->get(route('team-recap.overview', ['period_type' => 'week']))
         ->assertInertia(fn ($page) => $page->where('periodType', 'month')->where('monthlyOnly', true));
