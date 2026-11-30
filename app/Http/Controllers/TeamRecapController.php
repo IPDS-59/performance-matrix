@@ -440,8 +440,10 @@ class TeamRecapController extends Controller
                 'quarter' => $this->aggregator->quarterly($team, $year, $quarter),
             };
             $rows = collect($segments)->flatMap(fn (array $segment) => $segment['rows']);
-            $bySegment = collect($segments)->keyBy(fn (array $segment) => $segment['project_id'] ?? 0);
-            $achievements = $rows->pluck('achievement')->filter(fn ($v) => $v !== null);
+            $onlyWritten = self::countsOnlyWritten($type, $rows);
+            $bySegment = collect($segments)->keyBy(fn (array $segment) => $segment['project_id'] ?? 0)
+                ->map(fn (array $segment) => $onlyWritten ? [...$segment, 'rows' => array_values(array_filter($segment['rows'], self::written(...)))] : $segment);
+            $achievements = ($onlyWritten ? $rows->filter(self::written(...)) : $rows)->pluck('achievement')->filter(fn ($v) => $v !== null);
             $members = $type === 'week' ? collect($this->aggregator->memberCompleteness($team, $weekStart)) : null;
             $activeMembers = $members?->where('status', '!=', 'no_activity');
 
@@ -470,6 +472,24 @@ class TeamRecapController extends Controller
             'teams' => $teams,
             'attention' => app(BuildAttentionItemsAction::class)->execute($this->teamsFor($request)),
         ]);
+    }
+
+    /**
+     * Week and month: once the PJ has paraphrased any RK, the team's percent is the average of the paraphrased RK only,
+     * the same rows as "Tabel Rapat Mingguan/Bulanan". RK nobody discussed (often 0% because members left capaian empty)
+     * pulled MTI's November from 88.6% to 67.4% (asked 2026-11-30). A team with no paraphrase yet keeps every RK.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     */
+    private static function countsOnlyWritten(string $type, Collection $rows): bool
+    {
+        return $type !== 'quarter' && $rows->contains(self::written(...));
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private static function written(array $row): bool
+    {
+        return trim((string) ($row['pj_uraian'] ?? '')) !== '';
     }
 
     /** @return Collection<int, Team> every team, for Review Bersama (the caller has passed canReview) */
