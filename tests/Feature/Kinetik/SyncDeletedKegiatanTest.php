@@ -32,7 +32,7 @@ function deletedSource(array $ids, bool $complete): KipActivitySource
             return collect();
         }
 
-        public function fetchYearlyRks(string $pegawaiId): Collection
+        public function fetchMemberRks(string $pegawaiId): Collection
         {
             return collect();
         }

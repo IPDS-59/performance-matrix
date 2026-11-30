@@ -94,7 +94,7 @@ class MockKipActivitySource implements KipActivitySource
         ]);
     }
 
-    public function fetchYearlyRks(string $pegawaiId): Collection
+    public function fetchMemberRks(string $pegawaiId): Collection
     {
         return collect([
             KipRkData::fromApiRow(['rkid' => "{$pegawaiId}-rk1", 'rencanakinerja' => 'RK Contoh', 'rencanakinerjaatasan' => 'RK Ketua Contoh', 'timkerjaid' => '1']),

@@ -104,12 +104,13 @@ class ApiKipActivitySource implements KipActivitySource, ReportsCompleteness
     }
 
     /**
-     * SKP ids of every periodic (quarterly) SKP (jenis=2) an employee has in the configured
-     * period, from GET v1/skp?periodeid=&pegawaiid=&jenis=2.
+     * The member's RK: the yearly SKP first, then the periodic (quarterly) SKP. The yearly SKP is fixed at the start of the year, so
+     * an RK added later only lives on a periodic SKP (asked on 2026-11-30 for an RK of projek PES SE2026). kipApp copies each RK into
+     * every quarter under a new rkid, so an RK is kept once by its text, and the yearly row wins.
      *
-     * @return Collection<int, string>
+     * A failed call throws, so the caller keeps the list it had rather than dropping the RK it could not read.
      */
-    public function fetchYearlyRks(string $pegawaiId): Collection
+    public function fetchMemberRks(string $pegawaiId): Collection
     {
         $response = $this->client()->get('v1/skp', [
             'periodeid' => config('kinetik.kip.periode_id'),
@@ -118,24 +119,35 @@ class ApiKipActivitySource implements KipActivitySource, ReportsCompleteness
         ]);
 
         if (! $response->successful()) {
-            throw KipApiException::fromResponse($response, 'fetchYearlyRks');
+            throw KipApiException::fromResponse($response, 'fetchMemberRks');
         }
 
         $skps = $response->json();
+        $yearlyIds = collect(is_array($skps) && array_is_list($skps) ? $skps : [])->pluck('id')->filter()->map(fn ($id) => (string) $id);
 
-        return collect(is_array($skps) && array_is_list($skps) ? $skps : [])
-            ->pluck('id')
-            ->filter()
-            ->flatMap(function ($skpId) {
-                $rows = $this->client()->get('v1/skp/rk', ['skpid' => $skpId])->json();
+        return $yearlyIds->merge($this->fetchPeriodSkpIds($pegawaiId))
+            ->unique()
+            ->flatMap(function (string $skpId) {
+                $response = $this->client()->get('v1/skp/rk', ['skpid' => $skpId]);
+                if (! $response->successful()) {
+                    throw KipApiException::fromResponse($response, 'fetchMemberRks');
+                }
+                $rows = $response->json();
 
                 return is_array($rows) && array_is_list($rows) ? $rows : [];
             })
             ->filter(fn ($row) => is_array($row) && filled($row['rkid'] ?? null))
             ->map(fn (array $row) => KipRkData::fromApiRow($row))
+            ->unique(fn (KipRkData $rk) => mb_strtolower(preg_replace('/\s+/', ' ', trim($rk->name))))
             ->values();
     }
 
+    /**
+     * SKP ids of every periodic (quarterly) SKP (jenis=2) an employee has in the configured
+     * period, from GET v1/skp?periodeid=&pegawaiid=&jenis=2.
+     *
+     * @return Collection<int, string>
+     */
     private function fetchPeriodSkpIds(string $pegawaiId): Collection
     {
         $response = $this->client()->get('v1/skp', [

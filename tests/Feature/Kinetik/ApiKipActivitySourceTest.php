@@ -477,3 +477,48 @@ it('does not report a complete fetch when one SKP answered with something other 
     $source->fetchActivities('340054274', '777');
     expect($source->lastFetchWasComplete())->toBeFalse();
 });
+
+// ---------------------------------------------------------------------------
+// fetchMemberRks — the member's RK list, from the yearly and the periodic SKP
+// ---------------------------------------------------------------------------
+
+/** kipApp with one yearly SKP (11) and two periodic SKP (21, 22), as GET v1/skp and v1/skp/rk answer them. */
+function fakeSkpRks(): void
+{
+    $rk = fn (string $id, string $text, int $jenis = 1) => ['rkid' => $id, 'rencanakinerja' => $text, 'rencanakinerjaatasan' => 'RK Ketua', 'timkerjaid' => '106453', 'jeniskinerja' => $jenis, 'tahun' => 2026];
+    Http::fake(function ($request) use ($rk) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+        if (str_contains($request->url(), '/v1/skp/rk')) {
+            return Http::response(match ($q['skpid'] ?? '') {
+                '11' => [$rk('101', 'Terwujudnya Peningkatan Kompetensi Pengelola TIK')],
+                // The yearly RK again (kipApp copies it into each quarter under a new rkid), and RK added only on the periodic SKP.
+                '21' => [$rk('201', 'Terwujudnya Peningkatan Kompetensi Pengelola TIK'), $rk('202', 'Terlaksananya pengelolaan Post Enumeration Survei SE2026 yang berkualitas dan sesuai SOP')],
+                '22' => [$rk('301', 'Terlaksananya  Pengelolaan Post Enumeration Survei SE2026 yang Berkualitas dan Sesuai SOP'), $rk('302', 'Terlaksananya Keikutsertaan dalam Rangka Kompilasi dan Update Konten Website PPID', 2)],
+                default => [],
+            });
+        }
+
+        return Http::response(($q['jenis'] ?? '') === '1' ? [['id' => 11]] : [['id' => 21], ['id' => 22]]);
+    });
+}
+
+it('lists the RK of the periodic SKP too, since the yearly SKP is fixed at the start of the year', function () {
+    fakeSkpRks();
+
+    $names = (new ApiKipActivitySource(new ConfigBearerAuthenticator))->fetchMemberRks('9999')->map(fn ($rk) => $rk->name)->all();
+
+    expect($names)->toBe([
+        'Terwujudnya Peningkatan Kompetensi Pengelola TIK',
+        'Terlaksananya pengelolaan Post Enumeration Survei SE2026 yang berkualitas dan sesuai SOP',
+        'Terlaksananya Keikutsertaan dalam Rangka Kompilasi dan Update Konten Website PPID',
+    ]);
+});
+
+it('keeps the yearly row of an RK that every quarter repeats, and an RK tambahan stays one', function () {
+    fakeSkpRks();
+
+    $rks = (new ApiKipActivitySource(new ConfigBearerAuthenticator))->fetchMemberRks('9999')->keyBy('name');
+
+    expect($rks['Terwujudnya Peningkatan Kompetensi Pengelola TIK']->externalId)->toBe('101')
+        ->and($rks['Terlaksananya Keikutsertaan dalam Rangka Kompilasi dan Update Konten Website PPID']->raw['jeniskinerja'])->toBe(2);
+});
