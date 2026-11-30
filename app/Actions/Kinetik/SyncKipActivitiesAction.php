@@ -98,7 +98,7 @@ class SyncKipActivitiesAction
             // calls; a failure here must not stop the activity sync.
             if ($employee->kip_pegawai_id) {
                 try {
-                    $rks = $source->fetchYearlyRks((string) $employee->kip_pegawai_id);
+                    $rks = $source->fetchMemberRks((string) $employee->kip_pegawai_id);
                     $this->links->rememberLeaderRks($rks);
                     $this->rememberEmployeeRks($employee, $rks);
                 } catch (Throwable $e) {

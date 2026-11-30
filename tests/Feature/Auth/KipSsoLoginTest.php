@@ -129,7 +129,7 @@ class KipSsoLoginTest extends TestCase
                 throw new RuntimeException('kipApp down');
             }
 
-            public function fetchYearlyRks(string $pegawaiId): Collection
+            public function fetchMemberRks(string $pegawaiId): Collection
             {
                 throw new RuntimeException('kipApp down');
             }
