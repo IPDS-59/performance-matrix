@@ -39,7 +39,7 @@ class KipSsoLoginTest extends TestCase
         return $user;
     }
 
-    private function fakeSso(string $outcome, bool $unitAdmin = false): void
+    private function fakeSso(string $outcome, bool $unitAdmin = false, bool $kipToken = true): void
     {
         $payload = ['exp' => time() + 86400, 'nip' => '340060924', 'email' => 'sukma@bps.go.id'];
         if ($unitAdmin) {
@@ -54,7 +54,7 @@ class KipSsoLoginTest extends TestCase
                 'rejected' => Http::response('<form action="x">Invalid username or password.', 200),
                 default => Http::response('boom', 503),
             },
-            'kipapp.bps.go.id/api/login?*' => Http::response('', 302, ['Location' => 'https://kipapp.bps.go.id/#/auth/process?t='.$jwt]),
+            'kipapp.bps.go.id/api/login?*' => Http::response('', 302, ['Location' => $kipToken ? 'https://kipapp.bps.go.id/#/auth/process?t='.$jwt : 'https://kipapp.bps.go.id/#/auth/error']),
         ]);
     }
 
@@ -221,7 +221,7 @@ class KipSsoLoginTest extends TestCase
 
     private const OTP_FORM = 'https://sso.bps.go.id/auth/realms/pegawai-bps/login-actions/authenticate?session_code=c&amp;execution=d';
 
-    private function fakeOtpSso(string $codeOutcome): void
+    private function fakeOtpSso(string $codeOutcome, bool $kipToken = true): void
     {
         $jwt = 'h.'.rtrim(strtr(base64_encode(json_encode(['exp' => time() + 86400])), '+/', '-_'), '=').'.s';
 
@@ -231,7 +231,7 @@ class KipSsoLoginTest extends TestCase
             '*session_code=c*' => $codeOutcome === 'ok'
                 ? Http::response('', 302, ['Location' => 'https://kipapp.bps.go.id/api/login?code=x'])
                 : Http::response('<form action="'.self::OTP_FORM.'"><input name="otp">', 200),
-            'kipapp.bps.go.id/api/login?*' => Http::response('', 302, ['Location' => 'https://kipapp.bps.go.id/#/auth/process?t='.$jwt]),
+            'kipapp.bps.go.id/api/login?*' => Http::response('', 302, ['Location' => $kipToken ? 'https://kipapp.bps.go.id/#/auth/process?t='.$jwt : 'https://kipapp.bps.go.id/#/auth/error']),
         ]);
     }
 
@@ -249,6 +249,27 @@ class KipSsoLoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertSame('sso-secret', $user->memberKipCredential->plainPassword());
         $this->assertNotNull($user->memberKipCredential->plainToken());
+    }
+
+    public function test_an_otp_login_still_works_when_kipapp_gives_no_token(): void
+    {
+        $this->fakeOtpSso('ok', kipToken: false);
+        $user = $this->staff();
+
+        $this->post('/login', ['email' => 'sukma', 'password' => 'sso-secret'])->assertRedirect(route('kip.otp'));
+        $this->post(route('kip.otp.store'), ['otp' => '123456'])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_plain_login_still_works_when_kipapp_gives_no_token(): void
+    {
+        $this->fakeSso('ok', kipToken: false);
+        $user = $this->staff();
+
+        $this->post('/login', ['email' => 'sukma', 'password' => 'sso-secret'])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_a_wrong_otp_code_can_be_retried_and_does_not_log_in(): void

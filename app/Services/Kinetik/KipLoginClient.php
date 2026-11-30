@@ -134,7 +134,12 @@ class KipLoginClient
         }
 
         if (! preg_match('/[#?&]t=([\w-]+\.[\w-]+\.[\w-]+)/', $callback->header('Location'), $m)) {
-            throw KipLoginException::unavailable('kipApp callback gave no token');
+            $kipHost = (string) parse_url((string) config('kinetik.kip.base_url'), PHP_URL_HOST);
+            $accepted = $kipHost !== '' && str_contains($submit->header('Location'), $kipHost);
+            // Status and path only: the query and fragment can hold codes.
+            $where = strtok($callback->header('Location'), '?#') ?: '-';
+
+            throw KipLoginException::noToken('HTTP '.$callback->status().', '.$where, $accepted);
         }
 
         $claims = json_decode((string) base64_decode(strtr(explode('.', $m[1])[1], '-_', '+/')), true) ?: [];
