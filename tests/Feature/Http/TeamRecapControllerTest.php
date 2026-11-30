@@ -676,6 +676,23 @@ it('gives the PJ the rows of the week for "Lembar seperti Excel", the same as th
         ->tap(fn ($p) => expect($p->toArray()['props']['results'][0]['rows'][0]['uraian_aggregated'])->not->toBeNull()));
 });
 
+it('gives the PJ the rows of the month for "Tabel Rapat Bulanan", the same as the download', function () {
+    [, $me, $team] = memberOfTeam();
+    $plan = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK Pengolahan']);
+    recapItem($team, $me, $plan, ['description' => 'Kegiatan saya']);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'month', 'period_start' => '2026-10-01', 'paraphrase' => 'Hasil bulan', 'target' => 10, 'capaian' => 8]);
+    $pjUser = staffUser();
+    $pj = Employee::factory()->create(['user_id' => $pjUser->id]);
+    $team->update(['leader_id' => $pj->id]);
+    $pj->teams()->attach($team->id, ['role' => 'leader', 'is_primary' => true]);
+
+    $this->actingAs($pjUser)->get(route('team-recap.monthly', ['team' => $team->id, 'year' => 2026, 'month' => 10]))->assertInertia(fn ($page) => $page
+        ->where('memberView', false)
+        ->where('results.0.rows.0.rk_description', 'RK Pengolahan')
+        ->where('results.0.rows.0.pj_uraian', 'Hasil bulan')
+        ->where('results.0.rows.0.achievement', 80));
+});
+
 it('keeps Review Bersama monthly for the head, while the PJ and admins still choose the period', function () {
     $this->actingAs(headUser())->get(route('team-recap.overview', ['period_type' => 'week']))
         ->assertInertia(fn ($page) => $page->where('periodType', 'month')->where('monthlyOnly', true));
