@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appendSentence, filterEntries, panelState } from '@/composables/useRkRecap';
 import type { RkEntry } from '@/types';
 
-const entry = (id: number, name: string, lines: string[]): RkEntry => ({ employee_id: id, name, lines, items: 1, target: null, capaian: null, unit: null });
+const entry = (id: number, name: string, lines: string[]): RkEntry => ({ employee_id: id, name, lines, items: 1, kegiatan: [{ id, lines, target: null, capaian: null, unit: null }] });
 const entries = [entry(1, 'Bayu', ['Menyusun skema tabel.']), entry(2, 'Sukma', ['Membuat halaman rekap.']), entry(3, 'Ical', ['Sinkron kegiatan.'])];
 
 describe('filterEntries', () => {
