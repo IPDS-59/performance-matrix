@@ -135,7 +135,7 @@ const teamName = computed(() => props.teams.find(t => t.id === props.selectedTea
                     <button type="button" role="tab" :aria-selected="tab === 'lembar'" :class="['rounded-md px-3 py-1.5 text-sm font-medium', tab === 'lembar' ? 'bg-primary text-primary-foreground' : 'text-gray-700']" @click="tab = 'lembar'">Tabel Rapat Mingguan</button>
                 </div>
 
-                <RecapSheetTab v-if="tab === 'lembar'" title="Tabel Rapat Mingguan" period-type="week" :team-name="teamName" :results="results ?? []" :week-start="weekStart" :evidences="evidences" empty-text="Belum ada parafrase PJ untuk minggu ini." />
+                <RecapSheetTab v-if="tab === 'lembar'" title="Tabel Rapat Mingguan" period-type="week" :period-label="formatWeekRange(weekStart, weekEnd)" :team-name="teamName" :results="results ?? []" :week-start="weekStart" :evidences="evidences" :panels="panels" empty-text="Belum ada parafrase PJ untuk minggu ini." />
 
                 <template v-else>
                     <p v-if="!panels.length" class="mb-6 rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">Tim ini belum punya RK.</p>

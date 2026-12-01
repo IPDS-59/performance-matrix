@@ -12,6 +12,10 @@ import { evidenceTypeLabel } from '@/composables/useRkRecap';
 const props = defineProps<{ title: string; segments: RecapSegment[]; evidences?: TeamRecapEvidence[] }>();
 
 const rows = computed(() => props.segments.flatMap(s => s.rows.map(r => ({ ...r, project_name: s.project_id ? s.project_name : null }))));
+// One line per paraphrase entry of the PJ, each with its own numbers; an RK without entries keeps its own line.
+const lines = computed(() => rows.value.flatMap((row, i) => (row.entries?.length
+    ? row.entries.map((e, j) => ({ key: `${row.row_key}#${e.position}`, no: j === 0 ? i + 1 : null, project: j === 0 ? row.project_name : null, rk: j === 0 ? row.rk_description : null, text: e.paraphrase, target: e.target, capaian: e.capaian, unit: e.target_unit, percent: e.achievement, entries: row.entries!.length, first: j === 0, rkPercent: row.achievement }))
+    : [{ key: row.row_key, no: i + 1, project: row.project_name, rk: row.rk_description, text: row.pj_uraian ?? null, target: row.target || null, capaian: row.target ? row.realization : null, unit: row.target_unit ?? null, percent: row.achievement, entries: 1, first: true, rkPercent: row.achievement }])));
 const withUnit = (n: number | null | undefined, unit?: string | null) => (n === null || n === undefined ? '–' : `${formatNumber(n)}${unit ? ` ${unit}` : ''}`);
 </script>
 
@@ -34,17 +38,20 @@ const withUnit = (n: number | null | undefined, unit?: string | null) => (n === 
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="(row, i) in rows" :key="row.row_key" class="align-top">
-                        <td class="border px-3 py-2 tabular-nums text-gray-600">{{ i + 1 }}</td>
-                        <td class="border px-3 py-2">{{ row.project_name ?? '–' }}</td>
-                        <td class="border px-3 py-2">{{ row.rk_description }}</td>
+                    <tr v-for="line in lines" :key="line.key" class="align-top">
+                        <td v-if="line.first" :rowspan="line.entries" class="border px-3 py-2 tabular-nums text-gray-600">{{ line.no }}</td>
+                        <td v-if="line.first" :rowspan="line.entries" class="border px-3 py-2">{{ line.project ?? '–' }}</td>
+                        <td v-if="line.first" :rowspan="line.entries" class="border px-3 py-2">
+                            {{ line.rk }}
+                            <span v-if="line.entries > 1 && line.rkPercent !== null" class="mt-1 block text-xs text-gray-600">RK: {{ formatNumber(line.rkPercent) }}% (rata-rata entri)</span>
+                        </td>
                         <td class="border px-3 py-2 whitespace-pre-line">
-                            <template v-if="row.pj_uraian">{{ row.pj_uraian }}</template>
+                            <template v-if="line.text">{{ line.text }}</template>
                             <span v-else class="italic text-gray-500">Belum ditulis PJ</span>
                         </td>
-                        <td class="whitespace-nowrap border px-3 py-2 text-right tabular-nums">{{ row.target ? withUnit(row.target, row.target_unit) : '–' }}</td>
-                        <td class="whitespace-nowrap border px-3 py-2 text-right tabular-nums">{{ row.target ? withUnit(row.realization, row.target_unit) : '–' }}</td>
-                        <td class="whitespace-nowrap border px-3 py-2 text-right tabular-nums">{{ row.achievement !== null ? `${formatNumber(row.achievement)}%` : '–' }}</td>
+                        <td class="whitespace-nowrap border px-3 py-2 text-right tabular-nums">{{ line.target ? withUnit(line.target, line.unit) : '–' }}</td>
+                        <td class="whitespace-nowrap border px-3 py-2 text-right tabular-nums">{{ line.target ? withUnit(line.capaian, line.unit) : '–' }}</td>
+                        <td class="whitespace-nowrap border px-3 py-2 text-right tabular-nums">{{ line.percent !== null ? `${formatNumber(line.percent)}%` : '–' }}</td>
                     </tr>
                     <tr v-if="!rows.length">
                         <td colspan="7" class="border px-3 py-8 text-center text-gray-500">Belum ada hasil rapat untuk periode ini.</td>

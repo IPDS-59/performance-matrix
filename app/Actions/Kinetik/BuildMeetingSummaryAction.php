@@ -32,7 +32,7 @@ class BuildMeetingSummaryAction
         $recaps = RkRecap::whereIn('team_id', $teams->pluck('id'))
             ->where(fn ($q) => $q->where(fn ($w) => $w->where('period_type', 'week')->whereIn('period_start', $starts))
                 ->orWhere(fn ($m) => $m->where('period_type', 'month')->whereDate('period_start', $first->toDateString())))
-            ->get(['team_id', 'period_type', 'period_start', 'paraphrase'])
+            ->get(['team_id', 'performance_plan_id', 'period_type', 'period_start', 'paraphrase'])
             ->groupBy(fn (RkRecap $r) => $r->team_id.'|'.$r->period_type.'|'.$r->period_start->toDateString());
         // The RK with kegiatan in each period, to tell a recap that is still being written from one that is complete.
         $rks = PlanItem::whereIn('team_id', $teams->pluck('id'))->where('status', '!=', 'cancelled')
@@ -53,7 +53,8 @@ class BuildMeetingSummaryAction
 
         $cell = function (Team $team, string $type, string $startDate, bool $upcoming) use ($recaps, $evidence, $rkCount): array {
             $rows = $recaps->get($team->id.'|'.$type.'|'.$startDate, collect());
-            $written = $rows->filter(fn (RkRecap $r) => trim((string) $r->paraphrase) !== '')->count();
+            // An RK counts once, however many paraphrase entries the PJ wrote for it.
+            $written = $rows->filter(fn (RkRecap $r) => trim((string) $r->paraphrase) !== '')->pluck('performance_plan_id')->unique()->count();
             $total = $rkCount($team->id, $type, $startDate);
 
             return [

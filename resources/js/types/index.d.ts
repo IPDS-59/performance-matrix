@@ -223,8 +223,10 @@ export interface RecapRow {
     /** Week/month: locked by the PJ. Quarter: signed off. */
     is_confirmed?: boolean;
     confirmed_by?: string | null;
-    /** The PJ's paraphrase. */
+    /** The PJ's paraphrase (all entries, one per line). */
     pj_uraian?: string | null;
+    /** Week and month: the PJ's paraphrase entries, each with its own numbers; one meeting-sheet line each. */
+    entries?: RecapEntry[];
     /** Month only: the kendala the PJ tied to this RK in Kendala Bulanan. */
     issues?: RecapIssue[];
     is_overridden: boolean;
@@ -264,12 +266,18 @@ export interface RkEntryKegiatan {
     unit: string | null;
 }
 
-/** The PJ's saved paraphrase, target and capaian for an RK and period. */
+/** One saved paraphrase entry of the PJ for an RK and period, with its own target, satuan and capaian. */
 export interface RkRecapState {
     paraphrase: string | null;
     target: number | null;
     target_unit: string | null;
     capaian: number | null;
+}
+
+/** A paraphrase entry on a recap row, with its percent. */
+export interface RecapEntry extends RkRecapState {
+    position: number;
+    achievement: number | null;
 }
 
 /** One RK of the team in a week or month (GET team-recap.weekly / monthly `panels`). */
@@ -281,7 +289,8 @@ export interface RkPanel {
     pic_employee_id: number | null;
     entry_count: number;
     entries: RkEntry[];
-    recap: RkRecapState | null;
+    /** The PJ's paraphrase entries, in order. */
+    recaps: RecapEntry[];
     default_unit: string | null;
     /** Monthly only: the weekly paraphrases of the month. */
     weeks: Array<{ label: string; start: string; paraphrase: string }>;

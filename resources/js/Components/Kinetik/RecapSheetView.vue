@@ -8,9 +8,18 @@ import { formatNumber } from '@/composables/useNumber';
  * The recap as the old Rapat Mingguan sheet, on the page: the same rows, columns and merged blocks as "Unduh Excel"
  * (buildRecapSheet), so what the meeting reads here is what the file holds.
  */
-const props = defineProps<{ data: RecapExport }>();
+const props = defineProps<{
+    data: RecapExport;
+    /** The RK and Uraian cells open that RK's member kegiatan (PJ, head and admins only; the page decides). */
+    clickable?: boolean;
+}>();
+const emit = defineEmits<{ 'open-rk': [planId: number] }>();
 
 const sheet = computed(() => buildRecapSheet(props.data));
+const CLICKABLE = ['Rencana Kinerja', 'Uraian'];
+/** The RK a body cell opens, or null; body row r is sheet row r + 1. */
+const planOf = (r: number, col: number): number | null =>
+    props.clickable && CLICKABLE.includes(String(header.value[col] ?? '')) ? (sheet.value.rowPlans?.[r + 1] ?? null) : null;
 const header = computed(() => sheet.value.rows[0] ?? []);
 const body = computed(() => sheetCells(sheet.value).slice(1));
 
@@ -18,7 +27,7 @@ const WIDE = ['Uraian', 'Permasalahan', 'Solusi', 'Rencana Tindak Lanjut'];
 // Fixed widths, so long names wrap like in the sheet and the Uraian stays in view.
 const widthOf = (col: number) => {
     const name = String(header.value[col] ?? '');
-    if (name === 'No') return 'w-10 min-w-10';
+    if (name === 'No' || name === '#') return 'w-10 min-w-10';
     if (WIDE.includes(name)) return 'w-[24rem] min-w-[24rem] max-w-[24rem]';
     if (name === 'Rencana Kinerja') return 'w-[15rem] min-w-[15rem] max-w-[15rem]';
     if (name === 'Tim PJK' || name === 'Projek') return 'w-[11rem] min-w-[11rem] max-w-[11rem]';
@@ -46,6 +55,9 @@ const show = (value: unknown) => (typeof value === 'number' ? formatNumber(value
                         <template v-if="urls(cell.value).length">
                             <a v-for="(url, i) in urls(cell.value)" :key="i" :href="url" target="_blank" rel="noopener noreferrer" class="block text-blue-700 underline">Tautan {{ urls(cell.value).length > 1 ? i + 1 : '' }}</a>
                         </template>
+                        <button v-else-if="cell.value !== null && planOf(r, cell.col) !== null" type="button"
+                            class="w-full whitespace-pre-line text-left text-blue-800 underline decoration-dotted underline-offset-2 hover:decoration-solid"
+                            :title="'Lihat kegiatan anggota untuk RK ini'" @click="emit('open-rk', planOf(r, cell.col) as number)">{{ show(cell.value) }}</button>
                         <template v-else>{{ show(cell.value) }}</template>
                     </td>
                 </tr>

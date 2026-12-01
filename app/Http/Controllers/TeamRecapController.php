@@ -685,14 +685,24 @@ class TeamRecapController extends Controller
 
     public function storeRk(Request $request, SaveRkRecapAction $action): RedirectResponse
     {
+        // Several paraphrase entries per RK, each with its own numbers. A page still on the previous release sends one
+        // paraphrase with its numbers at the top level: that is one entry.
         $data = $this->validatedRk($request, [
+            'entries' => ['sometimes', 'array', 'max:20'],
+            'entries.*.paraphrase' => ['nullable', 'string', 'max:5000'],
+            'entries.*.target' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'entries.*.target_unit' => ['nullable', 'string', 'max:100'],
+            'entries.*.capaian' => ['nullable', 'numeric', 'min:0', 'max:9999999999', new CapaianWithinTarget],
             'paraphrase' => ['nullable', 'string', 'max:5000'],
             'target' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'target_unit' => ['nullable', 'string', 'max:100'],
             'capaian' => ['nullable', 'numeric', 'min:0', 'max:9999999999', new CapaianWithinTarget],
         ]);
+        $entries = array_key_exists('entries', $data)
+            ? array_values($data['entries'])
+            : [array_intersect_key($data, array_flip(['paraphrase', 'target', 'target_unit', 'capaian']))];
 
-        $action->save($request->user()->employee, $data);
+        $action->save($request->user()->employee, $data, $entries);
 
         return back()->with('success', 'Rekap RK disimpan.');
     }

@@ -32,14 +32,14 @@ describe('buildRecapSheet', () => {
         const { rows, merges } = buildRecapSheet(data);
 
         expect(rows[0]).toContain('Notula');
-        expect(rows[1].slice(0, 5)).toEqual([1, 'MTI', 'Projek A', 'RK', 'uraian anggota']);
-        expect(rows[2][4]).toBe('uraian PJ');
+        expect(rows[1].slice(0, 6)).toEqual([1, 'MTI', 'Projek A', 'RK', null, 'uraian anggota']);
+        expect(rows[2][5]).toBe('uraian PJ');
         expect(rows[3][2]).toBe('Projek B');
         // The meeting sheet has the Permasalahan column the old Excel had, then the evidence columns.
-        expect(rows[0][8]).toBe('Permasalahan');
-        expect(rows[1][8]).toBe('Ana: sinyal buruk');
-        expect(rows[1][9]).toBe('https://n1\nhttps://n2');
-        expect(rows[4].slice(0, 5)).toEqual([2, 'Umum', null, null, 'Tidak ada kegiatan']);
+        expect(rows[0][9]).toBe('Permasalahan');
+        expect(rows[1][9]).toBe('Ana: sinyal buruk');
+        expect(rows[1][10]).toBe('https://n1\nhttps://n2');
+        expect(rows[4].slice(0, 6)).toEqual([2, 'Umum', null, null, null, 'Tidak ada kegiatan']);
         // Team "No"/"Tim" span rows 1-3; Projek A spans rows 1-2.
         expect(merges).toContainEqual({ s: { r: 1, c: 1 }, e: { r: 3, c: 1 } });
         expect(merges).toContainEqual({ s: { r: 1, c: 2 }, e: { r: 2, c: 2 } });
@@ -64,10 +64,38 @@ describe('buildRecapSheet', () => {
 
         const { rows } = buildRecapSheet(data);
 
-        expect(rows[0].slice(8)).toEqual(['Deadline', 'Permasalahan', 'Solusi', 'Rencana Tindak Lanjut']);
+        expect(rows[0].slice(9)).toEqual(['Deadline', 'Permasalahan', 'Solusi', 'Rencana Tindak Lanjut']);
         // The PJ's kendala first, numbered when there are several, then what the members wrote.
-        expect(rows[1].slice(8)).toEqual(['30 November 2026\n4 Desember 2026', '1. SLS susah ditemui\n2. Responden menolak\nAna: hujan', '1. Pendataan malam', '1. Tim ACT\n2. Libatkan pimpinan']);
-        expect(rows[2].slice(8)).toEqual([null, null, null, null]);
+        expect(rows[1].slice(9)).toEqual(['30 November 2026\n4 Desember 2026', '1. SLS susah ditemui\n2. Responden menolak\nAna: hujan', '1. Pendataan malam', '1. Tim ACT\n2. Libatkan pimpinan']);
+        expect(rows[2].slice(9)).toEqual([null, null, null, null]);
+    });
+
+    it('gives each paraphrase entry its own line with its numbers, the RK and its kendala merged over them, and knows the RK of every line', () => {
+        const entry = (position: number, paraphrase: string, target: number, capaian: number, achievement: number) => ({ position, paraphrase, target, target_unit: null, capaian, achievement });
+        const { rows, merges, rowPlans } = buildRecapSheet({
+            period_type: 'month',
+            week_start: null,
+            teams: [{
+                team_name: 'MTI',
+                segments: [{ project_id: 1, project_name: 'PES SE2026', rows: [
+                    row({ performance_plan_id: 988, rk_description: 'RK PES', achievement: 90.54, entries: [entry(1, 'Monitoring PES', 15661, 13685, 87.38), entry(2, 'Monitoring PES UB', 238, 223, 93.7)],
+                        issues: [{ issue: 'SLS susah ditemui', solution: null, follow_up: null, deadline: '2026-11-30', status: 'open' }] }),
+                    row({ performance_plan_id: 346, row_key: '346:1', rk_description: 'RK Peta', pj_uraian: 'Peta', entries: [entry(1, 'Peta', 3, 2, 66.67)] }),
+                ] }],
+                evidences: {},
+            }],
+        });
+
+        expect(rows[0].slice(3, 9)).toEqual(['Rencana Kinerja', '#', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)']);
+        expect(rows[1].slice(3, 9)).toEqual(['RK PES', 1, 'Monitoring PES', 15661, 13685, 87.38]);
+        expect(rows[2].slice(3, 9)).toEqual([null, 2, 'Monitoring PES UB', 238, 223, 93.7]);
+        expect(rows[1][10]).toBe('SLS susah ditemui');
+        expect(rows[3].slice(3, 6)).toEqual(['RK Peta', 1, 'Peta']);
+        // The RK and its kendala span both entry lines; the Projek spans all three.
+        expect(merges).toContainEqual({ s: { r: 1, c: 3 }, e: { r: 2, c: 3 } });
+        expect(merges).toContainEqual({ s: { r: 1, c: 10 }, e: { r: 2, c: 10 } });
+        expect(merges).toContainEqual({ s: { r: 1, c: 2 }, e: { r: 3, c: 2 } });
+        expect(rowPlans).toEqual([null, 988, 988, 346]);
     });
 
     it('adds the FRA follow-up columns for a quarterly export', () => {
