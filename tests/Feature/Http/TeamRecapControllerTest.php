@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Kinetik\BuildMeetingSummaryAction;
 use App\Models\Employee;
 use App\Models\PerformancePlan;
 use App\Models\PlanItem;
@@ -9,6 +10,7 @@ use App\Models\RkRecap;
 use App\Models\Team;
 use App\Models\TeamRecapEvidence;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 /**
  * Create a staff user with an employee attached to a fresh team.
@@ -375,7 +377,7 @@ it('shows the weekly panel of an RK with the members entries and the PJ recap', 
             ->has('panels', 1)
             ->where('panels.0.rk_description', 'RK Inovasi')
             ->where('panels.0.entry_count', 2)
-            ->where('panels.0.recap.paraphrase', 'Ringkas')
+            ->where('panels.0.recaps.0.paraphrase', 'Ringkas')
             ->has('panels.0.entries', 1)
             ->where('panels.0.entries.0.name', 'Andi')
             ->where('panels.0.entries.0.lines', ['Skema selesai.', 'Migrasi jalan.', 'Rapat'])
@@ -820,4 +822,89 @@ it('extends a kegiatan by one week instead of copying it, inside the quarter, an
 
     $item->update(['kip_sent_at' => now(), 'date_end' => '2026-11-05']);
     $this->actingAs($pjUser)->patch(route('plan-items.extend', $item))->assertStatus(422);
+});
+
+// ── Several paraphrase entries per RK (asked 2026-12-01) ──────────────────────
+
+it('saves several paraphrase entries for one RK, each with its own numbers, and replaces the list on the next save', function () {
+    [$user, , $team] = pjOfTeam();
+    $plan = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id]);
+    $key = ['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'month', 'period_start' => '2026-11-15'];
+
+    $this->actingAs($user)->post(route('team-recap.rk.store'), $key + ['entries' => [
+        ['paraphrase' => 'Monitoring PES', 'target' => 15661, 'target_unit' => 'ruta', 'capaian' => 13685],
+        ['paraphrase' => 'Monitoring PES UB', 'target' => 238, 'target_unit' => 'perusahaan', 'capaian' => 223],
+        ['paraphrase' => '', 'target' => null, 'capaian' => null],
+    ]])->assertSessionHasNoErrors();
+
+    $rows = RkRecap::where('performance_plan_id', $plan->id)->orderBy('position')->get();
+    expect($rows->pluck('position')->all())->toBe([1, 2])
+        ->and($rows->pluck('paraphrase')->all())->toBe(['Monitoring PES', 'Monitoring PES UB'])
+        ->and($rows[1]->target_unit)->toBe('perusahaan')
+        ->and($rows->every(fn ($r) => $r->period_start->toDateString() === '2026-11-01'))->toBeTrue();
+
+    // Capaian above its own target is refused per entry.
+    $this->actingAs($user)->post(route('team-recap.rk.store'), $key + ['entries' => [
+        ['paraphrase' => 'A', 'target' => 5, 'capaian' => 4],
+        ['paraphrase' => 'B', 'target' => 2, 'capaian' => 3],
+    ]])->assertSessionHasErrors('entries.1.capaian');
+
+    // One entry left: the second goes.
+    $this->actingAs($user)->post(route('team-recap.rk.store'), $key + ['entries' => [['paraphrase' => 'Satu saja', 'target' => 2, 'capaian' => 1]]])->assertSessionHasNoErrors();
+    expect(RkRecap::where('performance_plan_id', $plan->id)->pluck('paraphrase')->all())->toBe(['Satu saja']);
+
+    // A page still on the previous release sends one paraphrase at the top level.
+    $this->actingAs($user)->post(route('team-recap.rk.store'), $key + ['paraphrase' => 'Format lama', 'target' => 4, 'capaian' => 4])->assertSessionHasNoErrors();
+    expect(RkRecap::where('performance_plan_id', $plan->id)->pluck('paraphrase')->all())->toBe(['Format lama']);
+});
+
+it('gives the RK the average percent of its entries in the monthly recap, never their numbers added up', function () {
+    [$user, , $team] = pjOfTeam();
+    $plan = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK PES']);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'month', 'period_start' => '2026-11-01', 'position' => 1, 'paraphrase' => 'Monitoring PES', 'target' => 15661, 'target_unit' => 'ruta', 'capaian' => 13685]);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'month', 'period_start' => '2026-11-01', 'position' => 2, 'paraphrase' => 'Monitoring PES UB', 'target' => 238, 'target_unit' => 'perusahaan', 'capaian' => 223]);
+
+    $this->actingAs($user)->get(route('team-recap.monthly', ['team' => $team->id, 'year' => 2026, 'month' => 11]))->assertInertia(fn ($page) => $page
+        ->has('results.0.rows.0.entries', 2)
+        ->where('results.0.rows.0.entries.1.paraphrase', 'Monitoring PES UB')
+        ->where('results.0.rows.0.entries.1.achievement', 93.7)
+        // (87.38 + 93.70) / 2, not (13685 + 223) / (15661 + 238).
+        ->where('results.0.rows.0.achievement', 90.54)
+        ->where('results.0.rows.0.pj_uraian', "Monitoring PES\nMonitoring PES UB")
+        ->has('panels.0.recaps', 2));
+});
+
+it('averages the PJ entries of the months for the quarter, else the percent of each member kegiatan', function () {
+    [$user, $pj, $team] = pjOfTeam();
+    $plan = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id]);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'month', 'period_start' => '2026-10-01', 'position' => 1, 'paraphrase' => 'Okt 1', 'target' => 10, 'capaian' => 5]);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'month', 'period_start' => '2026-10-01', 'position' => 2, 'paraphrase' => 'Okt 2', 'target' => 4, 'capaian' => 4]);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $plan->id, 'period_type' => 'month', 'period_start' => '2026-11-01', 'position' => 1, 'paraphrase' => 'Nov', 'target' => 10, 'capaian' => 9]);
+    // Members' kegiatan do not count once the PJ has entries.
+    recapItem($team, $pj, $plan, ['target' => 10, 'capaian' => 0]);
+
+    $other = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id]);
+    recapItem($team, $pj, $other, ['target' => 2, 'capaian' => 1]);
+    recapItem($team, $pj, $other, ['target' => 3, 'capaian' => 3, 'target_unit' => 'kali']);
+
+    $this->actingAs($user)->get(route('team-recap.quarterly', ['team' => $team->id, 'year' => 2026, 'quarter' => 4]))->assertInertia(function ($page) use ($plan, $other) {
+        $rows = collect($page->toArray()['props']['segments'])->flatMap(fn ($s) => $s['rows'])->keyBy('performance_plan_id');
+        // (50 + 100 + 90) / 3
+        expect($rows[$plan->id]['achievement'])->toEqual(80.0)
+            // No PJ entries: (50 + 100) / 2, per kegiatan, not (1 + 3) / (2 + 3).
+            ->and($rows[$other->id]['achievement'])->toEqual(75.0);
+    });
+});
+
+it('counts an RK once in the meeting summary however many entries it has', function () {
+    [, , $team] = pjOfTeam();
+    $plan = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id]);
+    $two = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id]);
+    foreach ([[$plan, 1], [$plan, 2], [$two, 1]] as [$p, $pos]) {
+        RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $p->id, 'period_type' => 'month', 'period_start' => '2026-11-01', 'position' => $pos, 'paraphrase' => 'Entri '.$pos]);
+    }
+
+    $summary = app(BuildMeetingSummaryAction::class)->execute(collect([$team]), 2026, 11, CarbonImmutable::parse('2026-11-30'));
+
+    expect($summary['teams'][0]['month']['written'])->toBe(2);
 });

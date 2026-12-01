@@ -7,9 +7,13 @@ type Cell = string | number | null;
 export interface RecapSheet {
     rows: Cell[][];
     merges: XLSX.Range[];
+    /** The RK (performance_plan_id) of each sheet row, header and team-only rows null: a page opens that RK's kegiatan from it. */
+    rowPlans?: Array<number | null>;
 }
 
 const BASE_HEADER = ['No', 'Tim PJK', 'Projek', 'Rencana Kinerja', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)'];
+// Week and month: one line per paraphrase entry of the PJ, numbered in "#".
+const MEETING_HEADER = ['No', 'Tim PJK', 'Projek', 'Rencana Kinerja', '#', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)'];
 const FRA_TEXT_HEADER = ['Permasalahan', 'Solusi', 'Rencana Tindak Lanjut'];
 const KENDALA_HEADER = 'Permasalahan';
 const WEEK_HEADER = ['Notula', 'Dokumentasi', 'Daftar Hadir'];
@@ -48,14 +52,17 @@ function monthCells(row: RecapRow): Cell[] {
  */
 export function buildRecapSheet(data: RecapExport): RecapSheet {
     const type = data.period_type;
-    const header = [
-        ...BASE_HEADER,
-        // The week carries the Permasalahan the old Excel had, the month the Rapat Bulanan columns; the quarter has its own text columns.
-        ...(type === 'quarter' ? [...FRA_TEXT_HEADER, ...FRA_HEADER] : type === 'month' ? MONTH_HEADER : [KENDALA_HEADER]),
-        ...(type === 'week' ? WEEK_HEADER : []),
-    ];
-    const evidenceAt = BASE_HEADER.length + 1;
+    const meeting = type !== 'quarter';
+    const base = meeting ? MEETING_HEADER : BASE_HEADER;
+    // The RK's own cells after the numbers: the week's Permasalahan the old Excel had, the month's Rapat Bulanan columns,
+    // the quarter's text and follow-up columns.
+    const rkHeader = type === 'quarter' ? [...FRA_TEXT_HEADER, ...FRA_HEADER] : type === 'month' ? MONTH_HEADER : [KENDALA_HEADER];
+    const header = [...base, ...rkHeader, ...(type === 'week' ? WEEK_HEADER : [])];
+    const uraianAt = base.indexOf('Uraian');
+    const rkAt = base.length;
+    const evidenceAt = header.indexOf('Notula');
     const rows: Cell[][] = [header];
+    const rowPlans: Array<number | null> = [null];
     const merges: XLSX.Range[] = [];
     const mergeDown = (col: number, from: number, to: number) => {
         if (to > from) merges.push({ s: { r: from, c: col }, e: { r: to, c: col } });
@@ -69,7 +76,10 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
 
         const segments = team.segments.filter((seg) => seg.rows.length);
         if (!segments.length) {
-            rows.push([index + 1, team.team_name, null, null, 'Tidak ada kegiatan', ...Array(header.length - 5).fill(null)]);
+            const line: Cell[] = Array(header.length).fill(null);
+            line[0] = index + 1; line[1] = team.team_name; line[uraianAt] = 'Tidak ada kegiatan';
+            rows.push(line);
+            rowPlans.push(null);
             evidence.forEach((value, i) => { rows[teamStart][evidenceAt + i] = value; });
             return;
         }
@@ -77,12 +87,27 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
         segments.forEach((seg) => {
             const projectStart = rows.length;
             seg.rows.forEach((row) => {
-                const line: Cell[] = [null, null, null, row.rk_description, uraianOf(row), row.target, row.realization, row.achievement];
-                if (type === 'quarter') line.push(row.obstacle || row.kendala_aggregated || null, row.solution, row.follow_up_plan, row.follow_up_evidence_url ?? null, row.follow_up_pic ?? null, row.follow_up_deadline ?? null);
-                else if (type === 'month') line.push(...monthCells(row));
-                else line.push(row.kendala_aggregated ?? null);
-                if (type === 'week') line.push(null, null, null);
-                rows.push(line);
+                const rkCells: Cell[] = type === 'quarter'
+                    ? [row.obstacle || row.kendala_aggregated || null, row.solution, row.follow_up_plan, row.follow_up_evidence_url ?? null, row.follow_up_pic ?? null, row.follow_up_deadline ?? null]
+                    : type === 'month' ? monthCells(row) : [row.kendala_aggregated ?? null];
+                const tail: Cell[] = type === 'week' ? [null, null, null] : [];
+
+                if (!meeting) {
+                    rows.push([null, null, null, row.rk_description, uraianOf(row), row.target, row.realization, row.achievement, ...rkCells, ...tail]);
+                    rowPlans.push(row.performance_plan_id);
+                    return;
+                }
+                // One line per paraphrase entry with its own numbers; without entries, the RK's own line as before.
+                const lines = row.entries?.length
+                    ? row.entries.map((e): Cell[] => [e.position, e.paraphrase, e.target, e.capaian, e.achievement])
+                    : [[null, uraianOf(row), row.target, row.realization, row.achievement] as Cell[]];
+                const rkStart = rows.length;
+                lines.forEach((cells, i) => {
+                    rows.push([null, null, null, i === 0 ? row.rk_description : null, ...cells, ...(i === 0 ? rkCells : rkCells.map(() => null)), ...tail]);
+                    rowPlans.push(row.performance_plan_id);
+                });
+                // The RK and its own cells span its entry lines.
+                [3, ...rkCells.map((_, i) => rkAt + i)].forEach((col) => mergeDown(col, rkStart, rows.length - 1));
             });
             rows[projectStart][2] = seg.project_name;
             mergeDown(2, projectStart, rows.length - 1);
@@ -95,7 +120,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
         [0, 1, ...evidence.map((_, i) => evidenceAt + i)].forEach((col) => mergeDown(col, teamStart, teamEnd));
     });
 
-    return { rows, merges };
+    return { rows, merges, rowPlans };
 }
 
 export interface SheetCell {
@@ -147,7 +172,8 @@ export function useRecapExport() {
             const { rows, merges } = buildRecapSheet(await response.json() as RecapExport);
             const sheet = XLSX.utils.aoa_to_sheet(rows);
             sheet['!merges'] = merges;
-            sheet['!cols'] = rows[0].map((_, i) => ({ wch: [4, 22, 28, 36, 48][i] ?? 24 }));
+            const widths: Record<string, number> = { 'No': 4, 'Tim PJK': 22, 'Projek': 28, 'Rencana Kinerja': 36, '#': 4, 'Uraian': 48 };
+            sheet['!cols'] = rows[0].map((name) => ({ wch: widths[String(name)] ?? 24 }));
 
             const book = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(book, sheet, 'Rekap');

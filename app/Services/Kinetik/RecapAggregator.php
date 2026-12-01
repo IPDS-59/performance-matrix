@@ -31,13 +31,12 @@ class RecapAggregator
     {
         [$from, $to] = $this->range($type, $start);
         $items = $this->items($team, $type, $from, $to)->groupBy('performance_plan_id');
-        $recaps = RkRecap::forPeriod($team->id, $type, $from->toDateString())->get()->keyBy('performance_plan_id');
+        $recaps = RkRecap::forPeriod($team->id, $type, $from->toDateString())->inOrder()->get()->groupBy('performance_plan_id');
         $context = $type === 'month' ? $this->weekParaphrases($team, $from, $to) : collect();
 
         return $this->teamPlans($team)
             ->map(function (PerformancePlan $plan) use ($items, $recaps, $context) {
                 $planItems = $items->get($plan->id, collect());
-                $recap = $recaps->get($plan->id);
 
                 return [
                     'performance_plan_id' => $plan->id,
@@ -47,18 +46,14 @@ class RecapAggregator
                     'pic_employee_id' => $plan->pic_employee_id,
                     'entry_count' => $planItems->count(),
                     'entries' => $this->entries($planItems),
-                    'recap' => $recap ? [
-                        'paraphrase' => $recap->paraphrase,
-                        'target' => $recap->target !== null ? (float) $recap->target : null,
-                        'target_unit' => $recap->target_unit,
-                        'capaian' => $recap->capaian !== null ? (float) $recap->capaian : null,
-                    ] : null,
+                    // The PJ's paraphrase entries, each with its own numbers.
+                    'recaps' => self::recapEntries($recaps->get($plan->id, collect())),
                     'default_unit' => $planItems->pluck('target_unit')->filter()->first() ?? $plan->target_unit,
                     'weeks' => $context->get($plan->id, []),
                 ];
             })
             // RK with entries or a recap first, then alphabetical.
-            ->sortBy(fn (array $panel) => [$panel['entry_count'] === 0 && $panel['recap'] === null ? 1 : 0, mb_strtolower($panel['rk_description'])])
+            ->sortBy(fn (array $panel) => [$panel['entry_count'] === 0 && $panel['recaps'] === [] ? 1 : 0, mb_strtolower($panel['rk_description'])])
             ->values()
             ->all();
     }
@@ -283,11 +278,13 @@ class RecapAggregator
             ->whereDate('period_start', '<=', $to->toDateString())
             ->whereNotNull('paraphrase')
             ->orderBy('period_start')
+            ->inOrder()
             ->get()
             ->groupBy('performance_plan_id')
             ->map(fn (Collection $weeks) => $weeks->map(fn (RkRecap $w) => [
-                'label' => Carbon::parse($w->period_start)->locale('id')->translatedFormat('j M'),
-                'start' => Carbon::parse($w->period_start)->toDateString(),
+                // A week with several entries labels each one: "9 Nov #2".
+                'label' => Carbon::parse($w->period_start)->locale('id')->translatedFormat('j M').(($w->position ?? 1) > 1 ? ' #'.$w->position : ''),
+                'start' => Carbon::parse($w->period_start)->toDateString().'#'.($w->position ?? 1),
                 'paraphrase' => (string) $w->paraphrase,
             ])->values()->all());
     }
@@ -304,7 +301,7 @@ class RecapAggregator
         $items = $this->items($team, $type, $from, $to)->groupBy('performance_plan_id');
         $recaps = $type === 'quarter'
             ? $this->monthRecaps($team, $from, $to)
-            : RkRecap::forPeriod($team->id, $type, $from->toDateString())->get()->groupBy('performance_plan_id');
+            : RkRecap::forPeriod($team->id, $type, $from->toDateString())->inOrder()->get()->groupBy('performance_plan_id');
 
         $planIds = $items->keys()->merge($recaps->keys())->merge($extraPlanIds ?? collect())->unique();
         $plans = PerformancePlan::with('project', 'team')->whereIn('id', $planIds)->get();
@@ -362,10 +359,23 @@ class RecapAggregator
         $hasNumbers = $pjTarget->isNotEmpty() || $items->whereNotNull('target')->isNotEmpty();
         $unit = $recaps->pluck('target_unit')->filter()->last() ?? $items->pluck('target_unit')->filter()->first() ?? $plan->target_unit;
 
+        // The RK's percent is the average of the percent of each paraphrase entry the PJ wrote: entries may count in
+        // different satuan, so their numbers are never added up (asked 2026-12-01). A quarter averages the entries of
+        // its months; with none from the PJ it averages the percent of each member's kegiatan. A week or month without
+        // PJ numbers keeps the members' numbers summed, as before.
+        $entryPercents = $recaps->map(fn (RkRecap $r) => RkRecap::percent($r->target, $r->capaian))->filter(fn ($p) => $p !== null);
+        $itemPercents = $items->map(fn (PlanItem $i) => RkRecap::percent($i->target, $i->capaian))->filter(fn ($p) => $p !== null);
+        $achievement = match (true) {
+            $entryPercents->isNotEmpty() => round($entryPercents->avg(), 2),
+            $type === 'quarter' => $itemPercents->isNotEmpty() ? round($itemPercents->avg(), 2) : null,
+            default => $hasNumbers && $target > 0 ? round($realization / $target * 100, 2) : null,
+        };
+
         $override = $overrides->get(self::rowKey($plan->id, $projectId)) ?? $overrides->get(self::rowKey($plan->id, null));
+        $entries = $type === 'quarter' ? [] : self::recapEntries($recaps);
         $paraphrase = $type === 'quarter'
             ? $override?->uraian
-            : $recaps->first()?->paraphrase;
+            : self::joinLines(collect($entries)->pluck('paraphrase'));
         // A quarter row is confirmed by the PJ; a week or month row counts as done once its paraphrase is written.
         $locked = $type === 'quarter' ? $override?->confirmed_at !== null : filled($paraphrase);
 
@@ -379,8 +389,10 @@ class RecapAggregator
             'rk_description' => $plan->description ?? '—',
             'target' => $target,
             'realization' => $realization,
-            'achievement' => $hasNumbers && $target > 0 ? round($realization / $target * 100, 2) : null,
+            'achievement' => $achievement,
             'target_unit' => $unit,
+            // Week and month: the PJ's paraphrase entries, one line of the meeting sheet each.
+            'entries' => $entries,
             'uraian_aggregated' => self::joinLines($items->map(fn (PlanItem $i) => $i->capaian_note ?: $i->description)),
             // The permasalahan the members and the PJ wrote on the kegiatan, one line per person, for the meeting sheet.
             'kendala_aggregated' => self::joinLines($items->filter(fn (PlanItem $i) => filled($i->kendala))->map(fn (PlanItem $i) => ($i->employee?->display_name ?? $i->employee?->name).': '.trim((string) $i->kendala))),
@@ -404,6 +416,24 @@ class RecapAggregator
         }
 
         return $row;
+    }
+
+    /**
+     * The PJ's paraphrase entries of one RK in one week or month, in order, each with its own numbers and percent.
+     *
+     * @param  Collection<int, RkRecap>  $recaps
+     * @return list<array{position: int, paraphrase: ?string, target: ?float, target_unit: ?string, capaian: ?float, achievement: ?float}>
+     */
+    private static function recapEntries(Collection $recaps): array
+    {
+        return $recaps->values()->map(fn (RkRecap $r, int $i) => [
+            'position' => $i + 1,
+            'paraphrase' => $r->paraphrase,
+            'target' => $r->target !== null ? (float) $r->target : null,
+            'target_unit' => $r->target_unit,
+            'capaian' => $r->capaian !== null ? (float) $r->capaian : null,
+            'achievement' => RkRecap::percent($r->target, $r->capaian),
+        ])->all();
     }
 
     /**

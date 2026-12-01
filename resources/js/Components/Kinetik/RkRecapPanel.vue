@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import InputError from '@/Components/InputError.vue';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/Components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { appendSentence, entryText, filterEntries } from '@/composables/useRkRecap';
+import { appendSentence, entryPercent, entryText, filterEntries, rkPercent } from '@/composables/useRkRecap';
 import { achievementPercent, periodText, withUnit } from '@/composables/useAchievement';
 import { useDateFormat } from '@/composables/useDateFormat';
 
@@ -34,14 +34,34 @@ const role = usePage().props.auth.user.role;
 // Only whoever may edit the paraphrase (PJ, the RK's PIC) and admins see it; the server holds the text back for everyone else.
 const isHead = !(props.canEdit || role === 'admin');
 
-const form = useForm({ paraphrase: '', target: '' as string | number, target_unit: '', capaian: '' as string | number });
-watch(() => [props.panel.performance_plan_id, props.panel.recap] as const, () => {
+// Several paraphrase entries per RK, each with its own target, satuan and capaian (asked 2026-12-01).
+interface EntryForm { paraphrase: string; target: string | number; target_unit: string; capaian: string | number }
+const blankEntry = (): EntryForm => ({ paraphrase: '', target: '', target_unit: props.panel.default_unit ?? '', capaian: '' });
+const form = useForm({ entries: [] as EntryForm[] });
+// The entry "Sisipkan" writes into.
+const active = ref(0);
+watch(() => [props.panel.performance_plan_id, props.panel.recaps] as const, () => {
     form.clearErrors();
-    form.paraphrase = props.panel.recap?.paraphrase ?? '';
-    form.target = props.panel.recap?.target ?? '';
-    form.target_unit = props.panel.recap?.target_unit ?? props.panel.default_unit ?? '';
-    form.capaian = props.panel.recap?.capaian ?? '';
+    form.entries = props.panel.recaps.length
+        ? props.panel.recaps.map(r => ({ paraphrase: r.paraphrase ?? '', target: r.target ?? '', target_unit: r.target_unit ?? props.panel.default_unit ?? '', capaian: r.capaian ?? '' }))
+        : [blankEntry()];
+    active.value = 0;
 }, { immediate: true });
+
+function addEntry() {
+    form.entries.push(blankEntry());
+    active.value = form.entries.length - 1;
+}
+function removeEntry(i: number) {
+    form.entries.splice(i, 1);
+    if (!form.entries.length) form.entries.push(blankEntry());
+    active.value = Math.min(active.value, form.entries.length - 1);
+}
+const entryError = (i: number) => {
+    const errors = form.errors as Record<string, string | undefined>;
+    return errors[`entries.${i}.paraphrase`] || errors[`entries.${i}.target`] || errors[`entries.${i}.capaian`] || errors[`entries.${i}.target_unit`];
+};
+const written = computed(() => props.panel.recaps.filter(r => r.paraphrase?.trim()));
 
 const dialogOpen = ref(false);
 const editable = computed(() => props.canEdit);
@@ -74,22 +94,28 @@ function toggle(id: number) {
 }
 
 function insert(line: string) {
-    if (editable.value) form.paraphrase = appendSentence(form.paraphrase, line);
+    const entry = form.entries[active.value];
+    if (editable.value && entry) entry.paraphrase = appendSentence(entry.paraphrase, line);
 }
 
 const key = () => ({ team_id: props.teamId, performance_plan_id: props.panel.performance_plan_id, period_type: props.periodType, period_start: props.periodStart });
 
 function save() {
-    form.transform((data: Record<string, any>) => ({
+    form.transform((data: { entries: EntryForm[] }) => ({
         ...key(),
-        paraphrase: data.paraphrase || null,
-        target: data.target === '' ? null : data.target,
-        target_unit: data.target_unit || null,
-        capaian: data.capaian === '' ? null : data.capaian,
+        entries: data.entries.map(e => ({
+            paraphrase: e.paraphrase || null,
+            target: e.target === '' ? null : e.target,
+            target_unit: e.target_unit || null,
+            capaian: e.capaian === '' ? null : e.capaian,
+        })),
     })).post(route('team-recap.rk.store'), { preserveScroll: true, onSuccess: () => (dialogOpen.value = false) });
 }
 
-const percent = computed(() => achievementPercent(form.capaian === '' ? null : Number(form.capaian), form.target === '' ? null : Number(form.target)));
+// The RK's percent is the average of its entries' percents (rkPercent), never their numbers added up.
+const formPercent = computed(() => rkPercent(form.entries));
+const savedPercent = computed(() => rkPercent(props.panel.recaps));
+const pct = (n: number | null) => (n === null ? '–' : `${String(n).replace('.', ',')}%`);
 </script>
 
 <template>
@@ -99,23 +125,38 @@ const percent = computed(() => achievementPercent(form.capaian === '' ? null : N
                 {{ panel.rk_description }}
                 <span class="font-normal text-gray-600">{{ panel.project_name ? `${panel.project_name} · ` : '' }}{{ panel.entry_count }} kegiatan dari {{ panel.entries.length }} anggota</span>
             </h2>
-            <Button v-if="!isHead" class="ml-auto" size="sm" :variant="panel.recap?.paraphrase || !canEdit ? 'outline' : 'default'" @click="dialogOpen = true">
-                {{ !canEdit ? 'Lihat parafrase' : panel.recap?.paraphrase ? 'Ubah parafrase' : 'Isi parafrase' }}
+            <Button v-if="!isHead" class="ml-auto" size="sm" :variant="written.length || !canEdit ? 'outline' : 'default'" @click="dialogOpen = true">
+                {{ !canEdit ? 'Lihat parafrase' : written.length ? 'Ubah parafrase' : 'Isi parafrase' }}
             </Button>
         </div>
 
-        <!-- Summary of what the PJ wrote -->
-        <div :class="['grid gap-3 border-b px-4 py-3 text-sm', isHead ? '' : 'sm:grid-cols-[1fr_auto]']">
-            <div v-if="!isHead">
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-600">Parafrase PJ</div>
-                <p v-if="panel.recap?.paraphrase" class="mt-1 whitespace-pre-line text-gray-900">{{ panel.recap.paraphrase }}</p>
-                <p v-else class="mt-1 text-gray-600">{{ canEdit ? 'Belum ada parafrase. Tekan “Isi parafrase”.' : 'Belum ada parafrase. PJ tim atau PIC RK yang mengisinya.' }}</p>
+        <!-- Summary of what the PJ wrote: one line per paraphrase entry, each with its own numbers -->
+        <div class="space-y-2 border-b px-4 py-3 text-sm">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-600">Parafrase PJ<template v-if="panel.recaps.length"> · {{ panel.recaps.length }} entri</template></span>
+                <span class="tabular-nums">Persen RK <strong>{{ pct(savedPercent) }}</strong><span v-if="panel.recaps.length > 1" class="text-gray-600"> · rata-rata entri</span></span>
             </div>
-            <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 tabular-nums sm:text-right">
-                <dt class="text-gray-600">Target RK</dt><dd>{{ withUnit(panel.recap?.target ?? null, panel.recap?.target_unit ?? panel.default_unit ?? null) }}</dd>
-                <dt class="text-gray-600">Capaian RK</dt><dd>{{ withUnit(panel.recap?.capaian ?? null, panel.recap?.target_unit ?? panel.default_unit ?? null) }}<template v-if="achievementPercent(panel.recap?.capaian ?? null, panel.recap?.target ?? null) !== null"> ({{ achievementPercent(panel.recap?.capaian ?? null, panel.recap?.target ?? null) }}%)</template></dd>
-                <dt class="text-gray-600">Parafrase</dt><dd>{{ panel.recap?.paraphrase ? 'Sudah ditulis' : 'Belum ditulis' }}</dd>
-            </dl>
+            <p v-if="!panel.recaps.length" class="text-gray-600">{{ isHead ? 'Belum ditulis.' : canEdit ? 'Belum ada parafrase. Tekan “Isi parafrase”.' : 'Belum ada parafrase. PJ tim atau PIC RK yang mengisinya.' }}</p>
+            <table v-else class="w-full text-sm">
+                <thead class="text-left text-xs text-gray-600">
+                    <tr>
+                        <th scope="col" class="w-8 py-1 pr-2 font-medium">#</th>
+                        <th v-if="!isHead" scope="col" class="py-1 pr-2 font-medium">Parafrase</th>
+                        <th scope="col" class="py-1 pr-2 text-right font-medium">Target</th>
+                        <th scope="col" class="py-1 pr-2 text-right font-medium">Capaian</th>
+                        <th scope="col" class="py-1 text-right font-medium">%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="r in panel.recaps" :key="r.position" class="border-t align-top">
+                        <td class="py-1.5 pr-2 text-gray-600">{{ r.position }}</td>
+                        <td v-if="!isHead" class="whitespace-pre-line py-1.5 pr-2 text-gray-900">{{ r.paraphrase || '–' }}</td>
+                        <td class="whitespace-nowrap py-1.5 pr-2 text-right tabular-nums">{{ withUnit(r.target, r.target_unit) }}</td>
+                        <td class="whitespace-nowrap py-1.5 pr-2 text-right tabular-nums">{{ withUnit(r.capaian, r.target_unit) }}</td>
+                        <td class="whitespace-nowrap py-1.5 text-right font-medium tabular-nums">{{ pct(r.achievement) }}</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         <!-- Members: short table, click for the full lines -->
@@ -211,16 +252,28 @@ const percent = computed(() => achievementPercent(form.capaian === '' ? null : N
                     </div>
 
                     <form class="min-w-0 space-y-3 p-4" @submit.prevent="save()">
-                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-600">Parafrase PJ</div>
-                        <Textarea v-model="form.paraphrase" :rows="6" :disabled="!editable" placeholder="Tulis parafrase sendiri. Pakai “Sisipkan” di kiri untuk mengambil satu kalimat." />
-                        <InputError :message="form.errors.paraphrase" />
-                        <div class="grid grid-cols-3 gap-3">
-                            <div class="space-y-1.5"><Label for="rk-t">Target RK</Label><Input id="rk-t" v-model="form.target" type="number" min="0" step="any" :disabled="!editable" /></div>
-                            <div class="space-y-1.5"><Label for="rk-u">Satuan</Label><Input id="rk-u" v-model="form.target_unit" :disabled="!editable" /></div>
-                            <div class="space-y-1.5"><Label for="rk-c">Capaian RK</Label><Input id="rk-c" v-model="form.capaian" type="number" min="0" step="any" :disabled="!editable" /></div>
+                        <div class="flex flex-wrap items-baseline justify-between gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wide text-gray-600">Parafrase PJ · {{ form.entries.length }} entri</span>
+                            <span class="text-sm tabular-nums text-gray-700">Persen RK <strong>{{ pct(formPercent) }}</strong><span v-if="form.entries.length > 1"> (rata-rata entri)</span></span>
                         </div>
-                        <InputError :message="form.errors.target || form.errors.capaian || form.errors.target_unit" />
-                        <p v-if="percent !== null" class="text-sm tabular-nums text-gray-700">Capaian {{ percent }}% dari target.</p>
+                        <!-- One block per paraphrase entry; "Sisipkan" writes into the active (blue) one. -->
+                        <fieldset v-for="(entry, i) in form.entries" :key="i" :class="['space-y-2 rounded-lg border p-3', i === active ? 'border-primary ring-1 ring-primary bg-primary/5' : 'border-gray-200']" @focusin="active = i">
+                            <legend class="sr-only">Entri {{ i + 1 }}</legend>
+                            <div class="flex items-center justify-between">
+                                <button type="button" class="text-sm font-semibold text-gray-800" :aria-pressed="i === active" @click="active = i">Entri {{ i + 1 }}<span v-if="i === active" class="ml-1 font-normal text-primary">· tujuan Sisipkan</span></button>
+                                <Button v-if="editable && form.entries.length > 1" type="button" variant="ghost" size="sm" class="h-8 text-red-700" :aria-label="`Hapus entri ${i + 1}`" @click="removeEntry(i)">Hapus</Button>
+                            </div>
+                            <Label :for="`rk-p-${i}`" class="sr-only">Parafrase entri {{ i + 1 }}</Label>
+                            <Textarea :id="`rk-p-${i}`" v-model="entry.paraphrase" :rows="3" :disabled="!editable" placeholder="Tulis parafrase sendiri. Pakai “Sisipkan” di kiri untuk mengambil satu kalimat." />
+                            <div class="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
+                                <div class="space-y-1"><Label :for="`rk-t-${i}`" class="text-xs">Target</Label><Input :id="`rk-t-${i}`" v-model="entry.target" type="number" min="0" step="any" :disabled="!editable" /></div>
+                                <div class="space-y-1"><Label :for="`rk-u-${i}`" class="text-xs">Satuan</Label><Input :id="`rk-u-${i}`" v-model="entry.target_unit" :disabled="!editable" /></div>
+                                <div class="space-y-1"><Label :for="`rk-c-${i}`" class="text-xs">Capaian</Label><Input :id="`rk-c-${i}`" v-model="entry.capaian" type="number" min="0" step="any" :disabled="!editable" /></div>
+                                <span class="pb-2 text-base font-semibold tabular-nums">{{ pct(entryPercent(entry.target, entry.capaian)) }}</span>
+                            </div>
+                            <InputError :message="entryError(i)" />
+                        </fieldset>
+                        <Button v-if="editable" type="button" variant="outline" size="sm" class="border-dashed" @click="addEntry">+ Tambah parafrase</Button>
                         <div class="flex flex-wrap items-center gap-2">
                             <Button type="submit" :disabled="!editable || form.processing">Simpan</Button>
                             <span class="ml-auto text-sm text-gray-600">{{ canEdit ? '' : 'Hanya PJ atau PIC RK yang dapat mengubah' }}</span>

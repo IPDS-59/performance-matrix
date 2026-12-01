@@ -5,40 +5,50 @@ namespace App\Actions\Kinetik;
 use App\Models\Employee;
 use App\Models\RkRecap;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
- * The PJ (or the RK's PIC) saves the paraphrase, target, satuan and capaian of
- * one RK for a week or month.
+ * The PJ (or the RK's PIC) saves the paraphrase entries of one RK for a week or month: each with its own text,
+ * target, satuan and capaian. The list replaces what was there; an entry with no text and no numbers is dropped.
  */
 class SaveRkRecapAction
 {
     /**
-     * @param  array{team_id: int, performance_plan_id: int, period_type: string, period_start: string, paraphrase?: ?string, target?: mixed, target_unit?: ?string, capaian?: mixed}  $data
+     * @param  array{team_id: int, performance_plan_id: int, period_type: string, period_start: string}  $data
+     * @param  list<array{paraphrase?: ?string, target?: mixed, target_unit?: ?string, capaian?: mixed}>  $entries
      */
-    public function save(Employee $actor, array $data): RkRecap
+    public function save(Employee $actor, array $data, array $entries): void
     {
         $key = $this->key($data);
-        $recap = $this->find($key) ?? new RkRecap($key);
+        $clean = collect($entries)
+            ->map(fn (array $e) => [
+                'paraphrase' => filled($e['paraphrase'] ?? null) ? trim($e['paraphrase']) : null,
+                'target' => $e['target'] ?? null,
+                'target_unit' => filled($e['target_unit'] ?? null) ? trim($e['target_unit']) : null,
+                'capaian' => $e['capaian'] ?? null,
+            ])
+            ->filter(fn (array $e) => $e['paraphrase'] !== null || $e['target'] !== null || $e['capaian'] !== null)
+            ->values();
 
-        $recap->fill([
-            'paraphrase' => filled($data['paraphrase'] ?? null) ? trim($data['paraphrase']) : null,
-            'target' => $data['target'] ?? null,
-            'target_unit' => filled($data['target_unit'] ?? null) ? trim($data['target_unit']) : null,
-            'capaian' => $data['capaian'] ?? null,
-            'created_by' => $recap->created_by ?? $actor->id,
-        ]);
+        // Before the release's migration an RK keeps one paraphrase: the first entry.
+        if (! RkRecap::hasPositions()) {
+            $clean = $clean->take(1);
+        }
 
-        $recap->save();
+        DB::transaction(function () use ($actor, $key, $clean) {
+            $existing = RkRecap::forPeriod($key['team_id'], $key['period_type'], $key['period_start'])
+                ->where('performance_plan_id', $key['performance_plan_id'])->inOrder()->get()->values();
 
-        return $recap;
-    }
-
-    /** @param  array{team_id: int, performance_plan_id: int, period_type: string, period_start: string}  $key */
-    private function find(array $key): ?RkRecap
-    {
-        return RkRecap::forPeriod($key['team_id'], $key['period_type'], $key['period_start'])
-            ->where('performance_plan_id', $key['performance_plan_id'])
-            ->first();
+            foreach ($clean as $i => $values) {
+                $recap = $existing->get($i) ?? new RkRecap($key);
+                $recap->fill([...$values, 'created_by' => $recap->created_by ?? $actor->id]);
+                if (RkRecap::hasPositions()) {
+                    $recap->position = $i + 1;
+                }
+                $recap->save();
+            }
+            $existing->slice($clean->count())->each->delete();
+        });
     }
 
     /**
