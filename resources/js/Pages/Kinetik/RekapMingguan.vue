@@ -13,7 +13,7 @@ import SyncMyActivitiesButton from '@/Components/Kinetik/SyncMyActivitiesButton.
 import PlanItemTable from '@/Components/Kinetik/PlanItemTable.vue';
 import PlanItemFormDialog from '@/Components/Kinetik/PlanItemFormDialog.vue';
 import PlanItemDetailDialog from '@/Components/Kinetik/PlanItemDetailDialog.vue';
-import { useDateFormat } from '@/composables/useDateFormat';
+import { shiftIsoDate, useDateFormat } from '@/composables/useDateFormat';
 import { planRowMatches } from '@/composables/usePlanSearch';
 import { useRowSelection } from '@/composables/useRowSelection';
 import { bulkCopy, useBulkSend } from '@/composables/usePlanBulk';
@@ -65,6 +65,8 @@ const openMonth = (m: number | string) => to({ year: props.year, month: m });
 const toMonths = () => to({ year: props.year });
 const toWeeks = () => to({ year: props.year, month: props.month ?? 1 });
 const shiftYear = (delta: number) => to({ year: props.year + delta });
+// The previous or next week, without going back to the list of weeks.
+const shiftWeek = (delta: number) => { if (props.weekStart) go(shiftIsoDate(props.weekStart, delta * 7)); };
 </script>
 
 <template>
@@ -97,7 +99,11 @@ const shiftYear = (delta: number) => to({ year: props.year + delta });
         <template v-else>
             <div class="mb-3 flex flex-wrap items-center gap-2">
                 <Button variant="ghost" size="sm" class="-ml-2" @click="toWeeks"><ChevronLeft class="mr-1 h-4 w-4" aria-hidden="true" /> Minggu di {{ monthName }}</Button>
-                <h2 class="text-lg font-semibold tabular-nums">{{ range(weekStart, weekEnd) }}</h2>
+                <div class="flex items-center rounded-md border bg-white">
+                    <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Minggu sebelumnya" @click="shiftWeek(-1)"><ChevronLeft class="h-4 w-4" /></Button>
+                    <h2 class="px-2 text-lg font-semibold tabular-nums">{{ range(weekStart, weekEnd) }}</h2>
+                    <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Minggu berikutnya" @click="shiftWeek(1)"><ChevronRight class="h-4 w-4" /></Button>
+                </div>
             </div>
             <!-- Kirim ke atasan is not offered here: it is done once per quarter on its own page, after a check (the spv, 9 Nov 2026). -->
             <!-- Like kipApp's Pelaksanaan: a toolbar (Refresh, search, bulk action, Tambah) over one table. -->
