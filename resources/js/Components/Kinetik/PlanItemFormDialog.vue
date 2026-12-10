@@ -89,10 +89,12 @@ function discardDraft() {
     restored.value = false;
 }
 
-// Logging past work starts at 100 (kipApp); planning starts at 0.
 watch(() => form.date_start, (date) => {
-    if (!props.item) form.progres = defaultProgress(date, todayIso());
     if (!form.use_range || form.date_end < date) form.date_end = date;
+});
+// Logging past work starts at 100 (kipApp); planning, and a kegiatan still running, starts at 0. Judged on the end date.
+watch(() => form.date_end, (date) => {
+    if (!props.item) form.progres = defaultProgress(date, todayIso());
 });
 watch(() => form.use_range, (on) => { form.date_end = dateEndAfterRangeToggle(on, form.date_start, form.date_end); });
 
