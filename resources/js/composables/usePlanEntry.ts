@@ -29,9 +29,12 @@ export function todayIso(now: Date = new Date()): string {
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Logging past work starts at 100 like kipApp; planning starts at 0. */
-export function defaultProgress(date: string, today: string): number {
-    return date && date < today ? 100 : 0;
+/**
+ * Logging past work starts at 100 like kipApp; planning starts at 0. Judged on the end date: a kegiatan that started
+ * before today but ends today or later is still running, so it starts at 0 too.
+ */
+export function defaultProgress(dateEnd: string, today: string): number {
+    return dateEnd && dateEnd < today ? 100 : 0;
 }
 
 /**
@@ -71,7 +74,7 @@ export function entryFormState(item: PlanItemRow | null, copyOf: PlanItemRow | n
         target: source?.target ?? '',
         target_unit: source?.target_unit ?? '',
         capaian: result?.capaian ?? '',
-        progres: source ? source.progress : defaultProgress(start, today),
+        progres: source ? source.progress : defaultProgress(end, today),
         evidence_url: result?.evidence_url ?? '',
         capaian_note: result?.capaian_note ?? '',
         is_capaian_skp: source?.is_capaian_skp ?? true,

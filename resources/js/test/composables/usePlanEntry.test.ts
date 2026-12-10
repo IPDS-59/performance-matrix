@@ -15,10 +15,17 @@ describe('usePlanEntry', () => {
         expect(todayIso(new Date(2026, 9, 8, 23, 59))).toBe('2026-10-08');
     });
 
-    it('starts at progres 100 for a date before today and 0 otherwise', () => {
+    it('starts at progres 100 for an end date before today and 0 otherwise', () => {
         expect(defaultProgress('2026-10-07', '2026-10-08')).toBe(100);
         expect(defaultProgress('2026-10-08', '2026-10-08')).toBe(0);
         expect(defaultProgress('2026-10-09', '2026-10-08')).toBe(0);
+    });
+
+    it('starts a kegiatan that began before today but is still running at progres 0', () => {
+        // 7–11 Des, opened on 10 Des: still running, not past work.
+        expect(defaultProgress('2026-12-11', '2026-12-10')).toBe(0);
+        const single = entryFormState(null, null, '2026-12-07', '2026-12-10');
+        expect(single.progres).toBe(100); // a single day that has passed is past work
     });
 
     it('gives the quarter bounds of the date inside the SKP year', () => {
