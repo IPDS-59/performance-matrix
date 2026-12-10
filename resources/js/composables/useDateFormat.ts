@@ -22,3 +22,11 @@ export function useDateFormat(locale = 'id-ID') {
 
     return { formatDate, formatWeekRange };
 }
+
+/** A `YYYY-MM-DD` date moved by `days`, in local time so a daylight-saving change cannot skip or repeat a day. */
+export function shiftIsoDate(value: string, days: number): string {
+    const d = new Date(`${value}T00:00:00`);
+    d.setDate(d.getDate() + days);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
