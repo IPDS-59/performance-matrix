@@ -33,6 +33,8 @@ const widthOf = (col: number) => {
     if (name === 'Tim PJK' || name === 'Projek') return 'w-[11rem] min-w-[11rem] max-w-[11rem]';
     return 'w-[6.5rem] min-w-[6.5rem] max-w-[6.5rem]';
 };
+// Number columns get a right-aligned header, so the label sits over its figures.
+const numeric = computed(() => new Set(body.value.flatMap(cells => cells.filter(c => typeof c.value === 'number').map(c => c.col))));
 const urls = (value: unknown) => (typeof value === 'string' ? value.split('\n').filter(v => /^https?:\/\//.test(v)) : []);
 const show = (value: unknown) => (typeof value === 'number' ? formatNumber(value) : (value ?? ''));
 </script>
@@ -43,7 +45,7 @@ const show = (value: unknown) => (typeof value === 'number' ? formatNumber(value
             <thead>
                 <tr>
                     <th v-for="(name, col) in header" :key="col" scope="col"
-                        :class="['sticky top-0 z-10 border-b border-r bg-gray-100 px-2 py-2 text-left align-bottom font-semibold text-gray-700', widthOf(col)]">
+                        :class="['sticky top-0 z-10 border-b border-r bg-gray-100 px-2 py-2 align-bottom font-semibold text-gray-700', numeric.has(col) ? 'text-right' : 'text-left', widthOf(col)]">
                         {{ name }}
                     </th>
                 </tr>
@@ -51,12 +53,12 @@ const show = (value: unknown) => (typeof value === 'number' ? formatNumber(value
             <tbody>
                 <tr v-for="(cells, r) in body" :key="r">
                     <td v-for="cell in cells" :key="cell.col" :rowspan="cell.rowspan"
-                        :class="['border-b border-r px-2 py-1.5 align-top', widthOf(cell.col), typeof cell.value === 'number' ? 'text-right tabular-nums' : 'whitespace-pre-line']">
+                        :class="['border-b border-r px-2 py-1.5 align-top', r > 0 && cells[0]?.col === 0 ? 'border-t border-t-gray-400' : '', widthOf(cell.col), typeof cell.value === 'number' ? 'text-right tabular-nums' : 'whitespace-pre-line']">
                         <template v-if="urls(cell.value).length">
                             <a v-for="(url, i) in urls(cell.value)" :key="i" :href="url" target="_blank" rel="noopener noreferrer" class="block text-blue-700 underline">Tautan {{ urls(cell.value).length > 1 ? i + 1 : '' }}</a>
                         </template>
                         <button v-else-if="cell.value !== null && planOf(r, cell.col) !== null" type="button"
-                            class="w-full whitespace-pre-line text-left text-blue-800 underline decoration-dotted underline-offset-2 hover:decoration-solid"
+                            class="w-full whitespace-pre-line rounded-sm text-left text-gray-900 underline decoration-gray-400 decoration-dotted underline-offset-2 hover:text-blue-800 hover:decoration-blue-800 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                             :title="'Lihat kegiatan anggota untuk RK ini'" @click="emit('open-rk', planOf(r, cell.col) as number)">{{ show(cell.value) }}</button>
                         <template v-else>{{ show(cell.value) }}</template>
                     </td>
