@@ -63,7 +63,7 @@ const navSections = computed<NavSection[]>(() => {
                 { label: isAdmin.value ? 'Kegiatan kipApp' : 'Pantau Kegiatan', href: route('kip-activities.index'), active: is('kip-activities.*'), icon: ListChecks, show: isAdmin.value || (hasEmployee.value && !isHead.value) },
                 { label: 'SKP Saya', href: route('skp.index'), active: is('skp.*'), icon: FileCheck, show: hasEmployee.value && !isHead.value },
                 { label: 'Kirim ke Atasan', href: route('quarter-send.index'), active: is('quarter-send.*'), icon: Send, show: hasEmployee.value && !isHead.value && !!can.value.send_to_atasan },
-                { label: 'Arsip kipApp', href: route('archive'), active: is('archive*'), icon: Archive, show: true },
+                { label: 'Arsip kipApp', href: route('archive'), active: is('archive*'), icon: Archive, show: !!can.value.archive },
                 { label: 'Angka Kredit Saya', href: route('credit.mine'), active: is('credit.mine'), icon: Award, show: canViewMyCredit.value },
             ],
         },

@@ -60,6 +60,7 @@ class HandleInertiaRequests extends Middleware
             ] : null,
             'can' => fn () => [
                 'send_to_atasan' => (bool) config('kinetik.kip.send_to_atasan'),
+                'archive' => (bool) config('kinetik.kip.archive'),
                 'manage_personnel' => (bool) $request->user()?->can('manage-personnel'),
                 'manage_employees' => (bool) $request->user()?->can('manage-employees'),
                 'manage_teams' => (bool) $request->user()?->can('manage-teams'),

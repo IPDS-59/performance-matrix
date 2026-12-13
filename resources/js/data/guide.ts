@@ -1219,7 +1219,7 @@ export const GUIDE_FAQ = [
     },
     {
         q: 'Bagaimana menyimpan riwayat kerja saya bila kipApp ditinggalkan?',
-        a: 'Buka menu "Arsip kipApp", pilih tahun, lalu tekan "Unduh Excel". File berisi dua lembar: Kegiatan (tim, projek, RK, uraian, tanggal, target, progres, uraian capaian, bukti dukung, ID kipApp) dan RK. Admin bisa mengunduh arsip pegawai mana pun. Kinetik belum mengirim data ke e-Kinerja BKN secara otomatis, karena BKN belum membuka akses resmi untuk aplikasi lain. File ini dipakai untuk mengisi atau memeriksa e-Kinerja secara manual.',
+        a: 'Buka menu "Arsip kipApp", pilih tahun, lalu tekan "Unduh Excel". File berisi dua lembar: Kegiatan (tim, projek, RK, uraian, tanggal, target, progres, uraian capaian, bukti dukung, ID kipApp) dan RK. Admin bisa mengunduh arsip pegawai mana pun. Kinetik belum mengirim data ke e-Kinerja BKN secara otomatis, karena BKN belum membuka akses resmi untuk aplikasi lain. File ini dipakai untuk mengisi atau memeriksa e-Kinerja secara manual. Bila menu ini tidak tampil, admin sedang mematikannya di halaman Fitur.',
     },
     {
         q: 'Mengapa kegiatan saya tidak terkirim ke kipApp dan muncul pesan "RK ini belum punya projek"?',
