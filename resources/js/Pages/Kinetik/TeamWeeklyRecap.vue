@@ -20,7 +20,7 @@ import { ExternalLink, Trash2 } from 'lucide-vue-next';
 import InputError from '@/Components/InputError.vue';
 import { useRecapExport } from '@/composables/useRecapExport';
 import RecapSheetTab from '@/Components/Kinetik/RecapSheetTab.vue';
-import { useDateFormat } from '@/composables/useDateFormat';
+import { shiftIsoDate, useDateFormat } from '@/composables/useDateFormat';
 import { evidenceTypeLabel, useRecapEvidence } from '@/composables/useRkRecap';
 
 const props = defineProps<{
@@ -56,6 +56,8 @@ const evidence = useRecapEvidence(() => ({ teamId: props.selectedTeamId, weekSta
 function navigate(params: Record<string, string | number>) {
     router.get(route('team-recap.weekly'), { team: props.selectedTeamId ?? undefined, week: props.weekStart, ...params }, { preserveState: false });
 }
+// The previous or next week, without going back to the list of weeks.
+const shiftWeek = (delta: number) => navigate({ week: shiftIsoDate(props.weekStart, delta * 7) });
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const monthName = computed(() => `${MONTHS[(props.month ?? 1) - 1]} ${props.year}`);
@@ -114,7 +116,11 @@ const teamName = computed(() => props.teams.find(t => t.id === props.selectedTea
             <template v-else>
             <div class="mb-3 flex flex-wrap items-center gap-2">
                 <Button variant="ghost" size="sm" class="-ml-2" @click="toWeeks"><ChevronLeft class="mr-1 h-4 w-4" aria-hidden="true" /> Minggu di {{ monthName }}</Button>
-                <h2 class="text-lg font-semibold tabular-nums">{{ formatWeekRange(weekStart, weekEnd) }}</h2>
+                <div class="flex items-center rounded-md border bg-white">
+                    <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Minggu sebelumnya" @click="shiftWeek(-1)"><ChevronLeft class="h-4 w-4" /></Button>
+                    <h2 class="px-2 text-lg font-semibold tabular-nums">{{ formatWeekRange(weekStart, weekEnd) }}</h2>
+                    <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Minggu berikutnya" @click="shiftWeek(1)"><ChevronRight class="h-4 w-4" /></Button>
+                </div>
             </div>
             <RecapToolbar
                 :teams="teams"
