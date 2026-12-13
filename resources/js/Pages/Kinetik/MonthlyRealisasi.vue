@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-vue-next';
 import { Button } from '@/Components/ui/button';
@@ -97,6 +97,9 @@ function save() {
 
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
+                <Button variant="ghost" size="sm" class="-ml-2" as-child>
+                    <Link :href="route('weekly.index', { year: month.slice(0, 4), month: Number(month.slice(5, 7)) })"><ChevronLeft class="mr-1 h-4 w-4" aria-hidden="true" /> Rekap Mingguan</Link>
+                </Button>
                 <Button variant="outline" size="icon" aria-label="Bulan sebelumnya" @click="shift(-1)"><ChevronLeft class="h-4 w-4" aria-hidden="true" /></Button>
                 <h2 class="min-w-36 text-center text-lg font-semibold capitalize text-gray-900">{{ monthLabel }}</h2>
                 <Button variant="outline" size="icon" aria-label="Bulan berikutnya" @click="shift(1)"><ChevronRight class="h-4 w-4" aria-hidden="true" /></Button>

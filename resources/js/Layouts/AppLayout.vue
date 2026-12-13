@@ -56,10 +56,10 @@ const navSections = computed<NavSection[]>(() => {
         },
         {
             // Personal tools; the head only reads, so they stay hidden for the head.
-            title: 'Kegiatan',
+            title: 'Individu',
             items: [
-                { label: 'Rekap Mingguan', href: route('weekly.index'), active: is('weekly.index'), icon: CalendarCheck, show: hasEmployee.value && !isHead.value },
-                { label: 'Isi Capaian Bulanan', href: route('realisasi.monthly'), active: is('realisasi.monthly*'), icon: ClipboardCheck, show: hasEmployee.value && !isHead.value },
+                // Isi Capaian Bulanan opens from a month in Rekap Mingguan, so it lights this entry.
+                { label: 'Rekap Mingguan', href: route('weekly.index'), active: is('weekly.index') || is('realisasi.monthly*'), icon: CalendarCheck, show: hasEmployee.value && !isHead.value },
                 { label: isAdmin.value ? 'Kegiatan kipApp' : 'Pantau Kegiatan', href: route('kip-activities.index'), active: is('kip-activities.*'), icon: ListChecks, show: isAdmin.value || (hasEmployee.value && !isHead.value) },
                 { label: 'SKP Saya', href: route('skp.index'), active: is('skp.*'), icon: FileCheck, show: hasEmployee.value && !isHead.value },
                 { label: 'Kirim ke Atasan', href: route('quarter-send.index'), active: is('quarter-send.*'), icon: Send, show: hasEmployee.value && !isHead.value && !!can.value.send_to_atasan },
@@ -68,7 +68,7 @@ const navSections = computed<NavSection[]>(() => {
             ],
         },
         {
-            title: 'Rekap Tim',
+            title: 'Tim',
             items: [
                 { label: 'Review Bersama', href: route('team-recap.overview'), active: is('team-recap.overview'), icon: LayoutList, show: canReview.value },
                 { label: 'Ringkasan Rapat', href: route('team-recap.meetings'), active: is('team-recap.meetings'), icon: CalendarCheck, show: canReview.value && (isHead.value || isAdmin.value) },

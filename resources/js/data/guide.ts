@@ -322,7 +322,7 @@ const PAGE_TOUR_STEP: GuideStep = {
     body: [
         'Halaman utama Kinetik punya panduan singkat yang menyorot bagian penting satu per satu dan menjelaskannya. Panduan terbuka sendiri saat Anda pertama kali membuka halaman itu, sekali saja.',
         'Ingin melihatnya lagi? Tekan "Panduan halaman" di pojok kanan atas. Tombol itu hanya ada di halaman yang punya panduan. Esc atau tanda silang menutupnya.',
-        'Menu di kiri dikelompokkan. Tekan judul kelompok (Kegiatan, Rekap Tim, Data Master) untuk melipat atau membukanya. Pilihan Anda diingat, dan kelompok yang berisi halaman yang sedang dibuka terbuka sendiri.',
+        'Menu di kiri dikelompokkan. Tekan judul kelompok (Individu, Tim, Data Master) untuk melipat atau membukanya. Pilihan Anda diingat, dan kelompok yang berisi halaman yang sedang dibuka terbuka sendiri.',
     ],
     shot: SHOTS.panduanHalaman,
     tip: 'Panduan ini menjelaskan layar yang sedang Anda lihat. Langkah kerja lengkap tiap peran ada di Buku Pedoman ini.',
@@ -355,7 +355,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Buka Rekap Mingguan',
-                where: 'Menu Kegiatan → Rekap Mingguan',
+                where: 'Menu Individu → Rekap Mingguan',
                 route: 'weekly.index',
                 body: [
                     'Halaman ini dibuka dengan daftar bulan. Tiap baris menunjukkan jumlah kegiatan, berapa yang capaiannya sudah terisi, dan berapa yang sudah terkirim ke atasan. Pilih satu bulan untuk melihat minggu-minggunya, lalu pilih satu minggu. Baris dengan label "Sekarang" adalah bulan atau minggu berjalan. Tombol "Semua bulan" dan "Minggu di …" membawa Anda kembali satu langkah. Di halaman satu minggu, tombol ‹ dan › di samping tanggal membuka minggu sebelumnya atau sesudahnya tanpa kembali ke daftar.',
@@ -367,7 +367,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Rapat minggu pertama: isi target',
-                where: 'Menu Kegiatan → Rekap Mingguan',
+                where: 'Menu Individu → Rekap Mingguan',
                 route: 'weekly.index',
                 body: [
                     'Tekan "Tambah". Pilih projek lebih dulu, lalu RK: daftar RK hanya menampilkan RK projek itu (keduanya bisa dicari). Setelah RK dipilih, projek terisi sendiri bila Kinetik tahu pasti: kipApp mencatat projek tempat tiap RK Anda dibuat (dibaca lewat Sinkronisasi Struktur), dan bila catatan itu belum ada Kinetik menyimpulkannya dari RK Ketua serta projek tempat Anda menjadi anggota. Bila ada beberapa kemungkinan, kolom projek berisi pilihan itu dan Anda memilih satu. Setelah dipilih, projek terkunci. Tekan "Ganti RK" bila ingin memilih projek lain, lalu pilih RK dari projek yang baru. Tulis kegiatan (minimal 10 karakter). Progres, capaian, bukti dukung, dan uraian capaian tidak ada di form ini: semuanya diisi nanti saat memperbarui capaian.',
@@ -381,7 +381,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Rapat berikutnya: tinjau capaian lalu rencanakan',
-                where: 'Menu Kegiatan → Rekap Mingguan',
+                where: 'Menu Individu → Rekap Mingguan',
                 route: 'weekly.index',
                 body: [
                     'Pada rapat minggu kedua dan seterusnya, mulai dari tabel "Capaian minggu lalu". Klik baris, lalu isi form Realisasi: capaian (angka), progres, tautan bukti dukung, dan uraian. Progres dihitung otomatis dari capaian dibagi target, dan bisa Anda ubah. Persentase capaian terhadap target juga dihitung otomatis.',
@@ -390,7 +390,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Bulan sudah lewat: isi capaian sekaligus',
-                where: 'Menu Kegiatan → Isi Capaian Bulanan',
+                where: 'Menu Individu → Rekap Mingguan → pilih bulan → Isi capaian sebulan',
                 route: 'realisasi.monthly',
                 body: [
                     'Dipakai bila capaian satu bulan belum diisi, misalnya bulan Oktober yang baru Anda isi di bulan November. Pilih bulan, lalu semua kegiatan Anda di bulan itu tampil dalam satu tabel.',
@@ -402,7 +402,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Kegiatan di luar RK tim (RK tambahan)',
-                where: 'Menu Kegiatan → Rekap Mingguan → Tambah',
+                where: 'Menu Individu → Rekap Mingguan → Tambah',
                 route: 'weekly.index',
                 body: [
                     'Kalau ada pekerjaan yang tidak termasuk RK tim, misalnya tugas dari pimpinan, buat RK tambahan sendiri. Di form kegiatan, tekan "Pekerjaan di luar RK tim? Tambah RK tambahan", tulis RK-nya (minimal 10 karakter), lalu tekan "Simpan RK tambahan". Projek tidak perlu dipilih.',
@@ -413,7 +413,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Kirim ke kipApp dan tandai selesai',
-                where: 'Menu Kegiatan → Rekap Mingguan',
+                where: 'Menu Individu → Rekap Mingguan',
                 route: 'weekly.index',
                 body: [
                     'Klik baris kegiatan untuk melihat semua isinya dan langkah berikutnya.',
@@ -425,14 +425,14 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                     'Selesai mengerjakan? Tekan "Tandai selesai". Uraian capaian wajib minimal 10 karakter saat ini. Kinetik mengirim progres 100%, uraian capaian dan tautan bukti ke kipApp. Tombol "Simpan realisasi" menyimpan di Kinetik, dan untuk kegiatan yang sudah ada di kipApp dan belum dikirim ke atasan ikut memperbarui kipApp (progres, uraian, bukti dukung). Kegiatan yang belum ada di kipApp langsung dikirim begitu simpanan membuatnya lengkap (progres 100, uraian, bukti dukung, dan capaian bila ada target), tanpa menunggu pengiriman tiap jam. Kegiatan yang gagal dikirim karena login kipApp kedaluwarsa dicoba lagi setelah pemiliknya masuk kembali. Pesan sesudah menyimpan menyebut hasilnya: kipApp ikut diperbarui, atau tersimpan di Kinetik saja beserta alasannya. Uraian dan bukti dukung yang diketik langsung di kipApp mengisi Kinetik saat sinkron bila di Kinetik masih kosong.',
                     'Kegiatan yang sudah ada di kipApp dan belum dikirim ke atasan bisa diubah, atau dihapus lewat tombol "Hapus kegiatan" di detail. Kinetik menghapusnya juga di kipApp, setelah bertanya dulu. Kegiatan yang sudah dikirim ke atasan tidak bisa dihapus: tekan "Batalkan kirim" dulu, lalu hapus. Jika SKP triwulan sudah dikirim untuk dinilai, kegiatan terkunci dan alasannya tampil di detail.',
                     'RK dan projek bisa diganti selama kegiatan belum dikirim ke atasan, sama seperti form ubah di kipApp sendiri: buka kegiatannya, tekan "Ganti RK", lalu pilih RK lain. Untuk kegiatan yang sudah ada di kipApp, RK baru harus termasuk RK Anda di SKP triwulan itu. Bila tidak, Kinetik menolak dan tidak mengubah apa pun. Kegiatan yang sudah dikirim ke atasan tidak bisa berganti RK: tekan "Batalkan kirim" dulu.',
-                    'Kirim ke atasan tidak ada di Rekap Mingguan. Pengiriman dilakukan sekali per triwulan di menu Kegiatan → Kirim ke Atasan, supaya orang tidak mengirim sebelum lengkap. Di Rekap Mingguan, centang beberapa kegiatan lalu pilih "Aksi kegiatan terpilih" → "Kirim ke kipApp" untuk mengirim kegiatan yang sudah lengkap ke kipApp.',
+                    'Kirim ke atasan tidak ada di Rekap Mingguan. Pengiriman dilakukan sekali per triwulan di menu Individu → Kirim ke Atasan, supaya orang tidak mengirim sebelum lengkap. Di Rekap Mingguan, centang beberapa kegiatan lalu pilih "Aksi kegiatan terpilih" → "Kirim ke kipApp" untuk mengirim kegiatan yang sudah lengkap ke kipApp.',
                     'Jika progres diubah langsung di kipApp, Kinetik mengikuti kipApp pada sinkronisasi berikutnya.',
                 ],
                 tip: 'Jika kata sandi SSO Anda ditolak BPS, Kinetik berhenti mengakses kipApp atas nama Anda dan meminta Anda memasukkannya lagi saat masuk. Kinetik tidak mencoba ulang dengan kata sandi yang sama.',
             },
             {
                 title: 'Kirim satu triwulan ke atasan',
-                where: 'Menu Kegiatan → Kirim ke Atasan',
+                where: 'Menu Individu → Kirim ke Atasan',
                 route: 'quarter-send.index',
                 body: [
                     'Halaman ini seperti halaman SKP triwulan di kipApp: semua kegiatan Anda pada satu triwulan, dikelompokkan per RK. Pilih triwulan di atas (TW I sampai IV). Empat kartu menunjukkan jumlah kegiatan yang belum dikirim, sudah dikirim, belum bisa dikirim, dan semuanya. Klik kartu untuk menyaring.',
@@ -443,7 +443,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Lihat hasilnya',
-                where: 'Menu Kegiatan → Pantau Kegiatan, dan menu Rekap Tim',
+                where: 'Menu Individu → Pantau Kegiatan, dan menu Tim → Rekap Tim',
                 route: 'kip-activities.index',
                 body: [
                     'Pantau Kegiatan hanya untuk memantau: halaman ini menampilkan semua kegiatan kipApp Anda dan tidak dipakai untuk mengisi. Saring per Minggu, Bulan atau Triwulan, lalu pindah periode dengan ‹ dan ›.',
@@ -453,7 +453,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Pantau SKP Anda',
-                where: 'Menu Kegiatan → SKP Saya',
+                where: 'Menu Individu → SKP Saya',
                 route: 'skp.index',
                 body: [
                     'Halaman ini menunjukkan SKP Anda di kipApp: SKP Tahunan dengan tahapnya, dan SKP tiap triwulan dengan status, jumlah RK dan jumlah kegiatan.',
@@ -465,7 +465,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Buat SKP triwulan',
-                where: 'Menu Kegiatan → SKP Saya → Buat SKP TW',
+                where: 'Menu Individu → SKP Saya → Buat SKP TW',
                 route: 'skp.index',
                 body: [
                     'Awal triwulan baru belum ada SKP-nya. Tekan "Buat SKP TW n", centang RK SKP Tahunan yang Anda kerjakan triwulan itu, lalu "Buat SKP".',
@@ -477,7 +477,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Tambah IKI pada RK',
-                where: 'Menu Kegiatan → SKP Saya → kartu triwulan → RK dan IKI',
+                where: 'Menu Individu → SKP Saya → kartu triwulan → RK dan IKI',
                 route: 'skp.index',
                 body: [
                     'SKP tidak bisa dikirim bila ada RK tanpa IKI. Buka "RK dan IKI" pada SKP yang masih Sedang dibuat, lalu tekan "Tambah IKI" di bawah RK yang belum punya.',
@@ -490,7 +490,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Kirim SKP triwulan untuk dinilai',
-                where: 'Menu Kegiatan → SKP Saya → Kirim untuk dinilai',
+                where: 'Menu Individu → SKP Saya → Kirim untuk dinilai',
                 route: 'skp.index',
                 body: [
                     'Setelah kegiatan triwulan itu lengkap dan sudah dikirim ke atasan, tekan "Kirim untuk dinilai". Kinetik bertanya dulu.',
@@ -503,7 +503,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Pantau Angka Kredit',
-                where: 'Menu Kegiatan → Angka Kredit Saya',
+                where: 'Menu Individu → Angka Kredit Saya',
                 route: 'credit.mine',
                 body: [
                     'Halaman ini menghitung Angka Kredit (AK) dari golongan dan predikat SKP Anda di kipApp.',
@@ -532,13 +532,13 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             PAGE_TOUR_STEP,
             {
                 title: 'Isi Rekap Mingguan Anda sendiri',
-                where: 'Menu Kegiatan → Rekap Mingguan',
+                where: 'Menu Individu → Rekap Mingguan',
                 route: 'weekly.index',
-                body: ['Sama seperti anggota. Halaman ini hanya menampilkan kegiatan Anda sendiri; rekap anggota ada di menu Rekap Tim.'],
+                body: ['Sama seperti anggota. Halaman ini hanya menampilkan kegiatan Anda sendiri; rekap anggota ada di menu Tim → Rekap Tim.'],
             },
             {
                 title: 'Buka Rekap Tim mingguan',
-                where: 'Menu Rekap Tim → Rekap Tim → Mingguan',
+                where: 'Menu Tim → Rekap Tim → Mingguan',
                 route: 'team-recap.weekly',
                 body: [
                     'Halaman ini dibuka dengan daftar bulan untuk tim yang dipilih. Pilih satu bulan, lalu satu minggu. Tiap baris menunjukkan jumlah kegiatan, berapa RK yang punya kegiatan, berapa yang parafrasenya sudah ditulis, dan statusnya (Belum ada kegiatan, Belum ditulis, Sedang ditulis, atau Selesai ditulis; artinya ada di bagian "Arti status"). Pemilih tim dan tahun ada di atas daftar. Di halaman satu minggu, tombol ‹ dan › di samping tanggal membuka minggu sebelumnya atau sesudahnya tanpa kembali ke daftar.',
@@ -548,7 +548,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Lihat rencana minggu ini dari anggota',
-                where: 'Menu Rekap Tim → Rekap Tim → Mingguan → pilih bulan dan minggu',
+                where: 'Menu Tim → Rekap Tim → Mingguan → pilih bulan dan minggu',
                 body: [
                     'Tiap tabel rapat memuat, per baris, anggota, kegiatan, tanggal, target, realisasi, persen, progres, dan permasalahan. Anggota yang belum membuat rencana tetap tampil dengan tulisan "Belum membuat rencana". PJ menekan sebuah baris untuk mengisi realisasi dan permasalahan saat rapat. Kegiatan yang berjalan beberapa minggu tampil bertanda "Lanjutan" dengan realisasi minggu itu.',
                     'Klik satu baris untuk membuka semua isinya (target, capaian, uraian, bukti dukung dan status). Tampilan ini hanya baca. Anggota mengubah kegiatannya di Rekap Mingguan mereka sendiri.',
@@ -580,7 +580,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Rekap bulanan dan triwulanan (FRA)',
-                where: 'Menu Rekap Tim → Rekap Tim → Bulanan atau Triwulanan (FRA)',
+                where: 'Menu Tim → Rekap Tim → Bulanan atau Triwulanan (FRA)',
                 route: 'team-recap.monthly',
                 body: [
                     'Halaman bulanan dibuka dengan daftar Januari sampai Desember. Pilih satu bulan untuk membuka rekapnya; tombol "Semua bulan" membawa Anda kembali ke daftar, dan tombol ‹ dan › di samping nama bulan membuka bulan sebelumnya atau sesudahnya tanpa kembali ke daftar. Rekap sebuah bulan memakai kartu dan popup yang sama dengan mingguan, per RK. Tab "Tabel Rapat Bulanan" menampilkan parafrase bulan itu dalam tabel ringkas yang sama dengan mingguan; popup tiap RK dan "Unduh Excel" memuat semua kolom Excel Rapat Bulanan. Awalnya hanya RK yang sudah diparafrase yang tampil. Kolom Deadline, Permasalahan, Solusi, dan Rencana Tindak Lanjut diisi dari Kendala Bulanan yang dikaitkan ke RK; permasalahan yang ditulis anggota di kegiatannya menyusul di bawahnya. Parafrase mingguan bulan itu tampil di popup sebagai bahan, lengkap dengan tombol "Sisipkan".',
@@ -596,7 +596,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Isi Kertas Kerja FRA tiap bulan',
-                where: 'Menu Rekap Tim → Kertas Kerja FRA',
+                where: 'Menu Tim → Kertas Kerja FRA',
                 route: 'fra.index',
                 body: [
                     'Kertas Kerja FRA memuat IKU dan proksi tingkat provinsi (sheet LK_Prov). Halaman ini bulanan: satu tabel per indikator, kolom Januari sampai Desember. Indikator yang timnya Anda pimpin bisa diisi.',
@@ -612,7 +612,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Catat kendala bulanan untuk triwulan',
-                where: 'Menu Rekap Tim → Kendala Bulanan',
+                where: 'Menu Tim → Kendala Bulanan',
                 route: 'team-issues.index',
                 body: [
                     'Halaman ini mengumpulkan masalah tim bulan demi bulan, supaya analisis triwulan tidak disusun dari ingatan. Ini bukan progres per IKU: tidak ada angka X, Y, atau target di sini.',
@@ -625,7 +625,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Lihat progres pekerjaan per IKU',
-                where: 'Menu Rekap Tim → Progres per IKU',
+                where: 'Menu Tim → Progres per IKU',
                 route: 'iku-progress.index',
                 body: [
                     'Halaman ini menunjukkan seberapa jauh pekerjaan di bawah tiap IKU: capaian kegiatan dibagi targetnya (paling tinggi 100%), dirata-rata per bulan lewat kegiatan, RK, dan projek yang terhubung ke IKU. Tab "Per tim" memecah hal yang sama per tim.',
@@ -635,7 +635,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Tetapkan atau kembalikan SKP anggota',
-                where: 'Menu Rekap Tim → Persetujuan SKP',
+                where: 'Menu Tim → Persetujuan SKP',
                 route: 'skp.approvals',
                 body: [
                     'Di kipApp Anda adalah atasan anggota tim, jadi SKP anggota menunggu Anda. Saat anggota mengirim SKP lewat Kinetik, Anda mendapat notifikasi di lonceng.',
@@ -673,7 +673,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Bandingkan tim Anda di Review Bersama',
-                where: 'Menu Rekap Tim → Review Bersama',
+                where: 'Menu Tim → Review Bersama',
                 route: 'team-recap.overview',
                 body: [
                     'PJ juga punya Review Bersama, dengan tampilan yang sama seperti pimpinan, untuk semua tim (hanya baca). Pilih Mingguan, Bulanan, atau Triwulanan, lalu baca capaian, dan baris yang sudah ditulis parafrasenya. Tombol "Unduh Excel semua tim" memuat semua tim dan kolom Permasalahan.',
@@ -684,7 +684,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Pantau Angka Kredit anggota',
-                where: 'Menu Rekap Tim → Angka Kredit Tim',
+                where: 'Menu Tim → Angka Kredit Tim',
                 route: 'credit.team',
                 body: [
                     'Daftar anggota diurutkan dari yang paling dekat ke kenaikan: Siap diusulkan, AK cukup tetapi menunggu 2 tahun, Hampir (paling lama 2 triwulan lagi), lalu Berjalan.',
@@ -704,7 +704,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             PAGE_TOUR_STEP,
             {
                 title: 'Tetapkan atau kembalikan SKP',
-                where: 'Menu Rekap Tim → Persetujuan SKP',
+                where: 'Menu Tim → Persetujuan SKP',
                 route: 'skp.approvals',
                 body: [
                     'Saat pegawai mengirim SKP lewat Kinetik, Anda mendapat notifikasi. Halaman ini mendaftar SKP yang atasannya Anda dan sedang menunggu: SKP Tahunan yang menunggu ditetapkan, dan SKP triwulan yang menunggu dinilai.',
@@ -750,7 +750,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Buka Review Bersama',
-                where: 'Menu Rekap Tim → Review Bersama',
+                where: 'Menu Tim → Review Bersama',
                 route: 'team-recap.overview',
                 body: [
                     'Baris kecil di paling atas menunjukkan yang perlu dilihat lebih dulu, satu label untuk tiap hal beserta jumlahnya. Klik labelnya untuk membuka halamannya. Rinciannya ada di menu Monitoring.',
@@ -784,7 +784,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Lihat ringkasan rapat tiap tim',
-                where: 'Menu Rekap Tim → Ringkasan Rapat',
+                where: 'Menu Tim → Ringkasan Rapat',
                 route: 'team-recap.meetings',
                 body: [
                     'Satu tabel untuk satu bulan: tiap baris satu tim, tiap kolom satu minggu, ditambah kolom Rapat bulanan. Pindah bulan dengan ‹ dan ›.',
@@ -797,7 +797,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Pantau kepatuhan rencana',
-                where: 'Menu Rekap Tim → Kepatuhan Rencana',
+                where: 'Menu Tim → Kepatuhan Rencana',
                 route: 'plan-compliance.index',
                 body: [
                     'Halaman ini membuka dengan ringkasan: berapa persen anggota yang sudah membuat rencana minggu ini, berapa persen rencana minggu lalu yang selesai, dan berapa anggota yang belum punya rencana.',
@@ -808,7 +808,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Baca Kertas Kerja FRA dan unduh Excel',
-                where: 'Menu Rekap Tim → Kertas Kerja FRA',
+                where: 'Menu Tim → Kertas Kerja FRA',
                 route: 'fra.index',
                 body: [
                     'Halaman ini menampilkan IKU dan proksi per sasaran dalam tabel bulanan: X, Y, persen tiap bulan dan angka kumulatif terhadap target tahunan, serta tim pemilik tiap indikator.',
@@ -818,7 +818,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Pantau Angka Kredit pegawai',
-                where: 'Menu Rekap Tim → Angka Kredit Tim',
+                where: 'Menu Tim → Angka Kredit Tim',
                 route: 'credit.team',
                 body: [
                     'Pilih "Semua tim" untuk melihat seluruh pegawai kantor, atau satu tim.',
@@ -958,7 +958,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Tetapkan tim pemilik indikator FRA',
-                where: 'Menu Rekap Tim → Kertas Kerja FRA',
+                where: 'Menu Tim → Kertas Kerja FRA',
                 route: 'fra.index',
                 body: [
                     'Setiap IKU dan proksi di Kertas Kerja FRA perlu tim pemilik. PJ tim itu yang mengisi X, Y dan analisis tiap bulan.',
@@ -990,7 +990,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Angka Kredit dari PAK',
-                where: 'Menu Rekap Tim → Angka Kredit Tim',
+                where: 'Menu Tim → Angka Kredit Tim',
                 route: 'credit.team',
                 body: [
                     'Golongan dan predikat SKP ditarik dari kipApp setiap Senin pagi, atau saat admin menekan Sinkronkan pada Sinkronisasi Angka Kredit di halaman Integrasi kipApp. Tanpa PAK, AK dihitung dari SKP sejak golongan atau jenjang saat ini.',
@@ -1171,7 +1171,7 @@ export const GUIDE_STATUS: GuideStatusFlow[] = [
 export const GUIDE_FAQ = [
     {
         q: 'Tim kami tidak muncul di Progres per IKU, atau angkanya kosong. Apa yang harus dilakukan?',
-        a: 'Kegiatan hanya masuk angka bila punya target dan capaian. Kegiatan yang datang dari kipApp belum punya target (kipApp tidak menyimpannya), jadi anggota perlu mengisinya sekali: buka "Isi Capaian Bulanan", pilih bulannya, isi target dan capaian semua kegiatan, lalu simpan. Pada tanggal 2 tiap bulan Kinetik mengirim pengingat ke anggota yang kegiatan bulan lalunya belum lengkap, dan satu ringkasan ke PJ tim. Tab "Per tim" di Progres per IKU menunjukkan siapa yang belum mengisi.',
+        a: 'Kegiatan hanya masuk angka bila punya target dan capaian. Kegiatan yang datang dari kipApp belum punya target (kipApp tidak menyimpannya), jadi anggota perlu mengisinya sekali: buka Rekap Mingguan, pilih bulannya, tekan "Isi capaian sebulan", isi target dan capaian semua kegiatan, lalu simpan. Pada tanggal 2 tiap bulan Kinetik mengirim pengingat ke anggota yang kegiatan bulan lalunya belum lengkap, dan satu ringkasan ke PJ tim. Tab "Per tim" di Progres per IKU menunjukkan siapa yang belum mengisi.',
     },
     {
         q: 'Admin mengimpor Excel, padahal saya sudah mengisi kegiatan yang sama di kipApp. Apakah jadi dobel?',
@@ -1195,7 +1195,7 @@ export const GUIDE_FAQ = [
     },
     {
         q: 'Bulan Oktober sudah lewat. Bagaimana mengisi target dan capaiannya tanpa mengisi dua kali?',
-        a: 'Buka menu "Isi Capaian Bulanan", pilih bulannya, lalu isi target dan capaian semua kegiatan sekaligus. Untuk kegiatan yang sudah ada di kipApp, Kinetik memperbarui kipApp dalam simpanan yang sama. Kegiatan yang terkunci atau uraiannya kurang dari 10 karakter tetap tersimpan di Kinetik dan diberi peringatan.',
+        a: 'Buka Rekap Mingguan, pilih bulannya, tekan "Isi capaian sebulan", lalu isi target dan capaian semua kegiatan sekaligus. Untuk kegiatan yang sudah ada di kipApp, Kinetik memperbarui kipApp dalam simpanan yang sama. Kegiatan yang terkunci atau uraiannya kurang dari 10 karakter tetap tersimpan di Kinetik dan diberi peringatan.',
     },
     {
         q: 'Saya punya pekerjaan yang tidak ada di RK tim. Di mana mencatatnya?',
