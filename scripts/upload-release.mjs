@@ -1,5 +1,5 @@
 import { createRequire } from 'module'; import fs from 'fs';
-const { chromium } = createRequire('/Users/ryanaidilp/Documents/Projects/Web/kinetik-deck-pimpinan/package.json')('playwright-chromium');
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM || new URL('../../kinetik-deck-pimpinan/package.json', import.meta.url).pathname)('playwright-chromium');
 const target = 'subdomain-8c81a2b3-6610-4779-906f-39f267818a7e_Lw';
 const zip = process.env.ZIP;
 const b = await chromium.launch(); const p = await b.newPage();
