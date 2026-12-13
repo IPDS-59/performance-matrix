@@ -62,6 +62,11 @@ function navigate(params: Record<string, string | number>) {
 const openQuarter = (q: number | string) => navigate({ quarter: q });
 const backToList = () => router.get(route('team-recap.quarterly'), { team: props.selectedTeamId ?? undefined, year: props.year }, { preserveState: false });
 const shiftYear = (delta: number) => router.get(route('team-recap.quarterly'), { team: props.selectedTeamId ?? undefined, year: props.year + delta }, { preserveState: false });
+// The previous or next quarter, across the year boundary, without going back to the list of quarters.
+const shiftQuarter = (delta: number) => {
+    const index = props.year * 4 + props.quarter - 1 + delta;
+    navigate({ year: Math.floor(index / 4), quarter: (index % 4) + 1 });
+};
 
 
 // ── Achievement color ──────────────────────────────────────────────────────
@@ -254,7 +259,11 @@ function saveParaphrase(row: RecapRow) {
         <template v-else>
             <div class="mb-3 flex flex-wrap items-center gap-2">
                 <Button variant="ghost" size="sm" class="-ml-2" @click="backToList"><ChevronLeft class="mr-1 h-4 w-4" aria-hidden="true" /> Semua triwulan {{ year }}</Button>
-                <h2 class="text-lg font-semibold tabular-nums">{{ quarterLabel }}</h2>
+                <div class="flex items-center rounded-md border bg-white">
+                    <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Triwulan sebelumnya" @click="shiftQuarter(-1)"><ChevronLeft class="h-4 w-4" /></Button>
+                    <h2 class="px-2 text-lg font-semibold tabular-nums">{{ quarterLabel }}</h2>
+                    <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Triwulan berikutnya" @click="shiftQuarter(1)"><ChevronRight class="h-4 w-4" /></Button>
+                </div>
             </div>
             <RecapToolbar
                 v-model:attention-only="attentionOnly"
