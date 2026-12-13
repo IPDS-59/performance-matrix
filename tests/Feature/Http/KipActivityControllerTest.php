@@ -2,21 +2,47 @@
 
 use App\Models\Employee;
 use App\Models\KipActivity;
+use App\Models\PerformancePlan;
+use App\Models\PlanItem;
+use App\Models\Team;
 
-it('scopes the kegiatan list to the staff user\'s own employee', function () {
+function pantauItem(Employee $employee, array $attrs = []): PlanItem
+{
+    $team = Team::factory()->create();
+    $rk = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK Pengolahan']);
+
+    return PlanItem::create([
+        'team_id' => $team->id, 'employee_id' => $employee->id, 'performance_plan_id' => $rk->id, 'status' => 'planned',
+        'description' => 'Kegiatan', 'date_start' => '2026-11-09', 'date_end' => '2026-11-09', ...$attrs,
+    ]);
+}
+
+it('shows a person their own Kinetik kegiatan and whether each is in kipApp, failed or only in Kinetik', function () {
     $staff = staffUser();
     $employee = Employee::factory()->create(['user_id' => $staff->id]);
+    pantauItem($employee, ['description' => 'Sudah di kipApp', 'status' => 'done', 'kip_external_id' => 'k-1', 'kip_sent_at' => '2026-11-12 08:00:00']);
+    pantauItem($employee, ['description' => 'Belum dikirim']);
+    pantauItem($employee, ['description' => 'Ditolak kipApp', 'push_error' => 'SKP terkunci']);
+    pantauItem($employee, ['description' => 'Dibatalkan', 'status' => 'cancelled']);
+    pantauItem(Employee::factory()->create(), ['description' => 'Kegiatan orang lain']);
 
-    KipActivity::factory()->count(2)->create(['employee_id' => $employee->id]);
-    KipActivity::factory()->count(3)->create(); // other employees
+    $rows = fn (array $query = []) => collect($this->actingAs($staff)->get(route('kip-activities.index', $query))->viewData('page')['props']['activities']['data'])
+        ->mapWithKeys(fn ($r) => [$r['description'] => [$r['kip'], $r['push_error'], $r['sent_at']]])->all();
 
-    $this->actingAs($staff)
-        ->get(route('kip-activities.index'))
+    expect($rows())->toEqual([
+        'Sudah di kipApp' => ['in_kipapp', null, '2026-11-12'],
+        'Belum dikirim' => ['kinetik_only', null, null],
+        'Ditolak kipApp' => ['failed', 'SKP terkunci', null],
+    ])
+        ->and(array_keys($rows(['status' => 'kinetik_only'])))->toEqualCanonicalizing(['Belum dikirim', 'Ditolak kipApp'])
+        ->and(array_keys($rows(['status' => 'failed'])))->toBe(['Ditolak kipApp'])
+        ->and(array_keys($rows(['status' => 'in_kipapp'])))->toBe(['Sudah di kipApp']);
+
+    $this->actingAs($staff)->get(route('kip-activities.index'))
         ->assertInertia(fn ($page) => $page
             ->component('Kinetik/Activities')
             ->where('canViewAll', false)
-            ->where('stats.total', 2)
-            ->has('activities.data', 2)
+            ->where('stats', ['total' => 3, 'in_kipapp' => 1, 'kinetik_only' => 2, 'failed' => 1])
         );
 });
 
@@ -59,8 +85,8 @@ it('searches kegiatan by description', function () {
 });
 
 it('filters activities by week, month or quarter, counting multi-week activities', function () {
-    $user = staffUser();
-    $employee = Employee::factory()->create(['user_id' => $user->id]);
+    $user = adminUser();
+    $employee = Employee::factory()->create();
     $make = fn (string $from, string $to) => KipActivity::factory()->create(['employee_id' => $employee->id, 'activity_date_start' => $from, 'activity_date_end' => $to]);
     $quarterly = $make('2026-07-01', '2026-09-30');
     $august = $make('2026-08-12', '2026-08-12');

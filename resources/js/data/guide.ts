@@ -349,7 +349,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 route: 'dashboard',
                 body: [
                     'Beranda menjawab dua hal untuk minggu ini: apakah rencana sudah ada, dan apakah realisasi minggu lalu sudah diisi. Tombol di tiap kotak membuka minggunya. Bila Anda PJ, di bawahnya ada "Status anggota tim": satu baris per anggota, siapa yang belum punya rencana atau belum mengisi realisasi, dengan tombol "Buka tabel rapat". Kegiatan ke atasan dan SKP diurus di kipApp.',
-                    'Menu Monitoring (capaian tim dan peringkat) hanya tampil untuk PJ, pimpinan, dan admin. Menu "Pantau Kegiatan" hanya untuk melihat kegiatan kipApp Anda, bukan untuk mengisi.',
+                    'Menu Monitoring (capaian tim dan peringkat) hanya tampil untuk PJ, pimpinan, dan admin. Menu "Pantau Kegiatan" hanya untuk melihat mana kegiatan Anda yang sudah ada di kipApp, bukan untuk mengisi.',
                 ],
                 shot: SHOTS.anggotaBeranda,
             },
@@ -446,7 +446,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 where: 'Menu Individu → Pantau Kegiatan, dan menu Tim → Rekap Tim',
                 route: 'kip-activities.index',
                 body: [
-                    'Pantau Kegiatan hanya untuk memantau: halaman ini menampilkan semua kegiatan kipApp Anda dan tidak dipakai untuk mengisi. Saring per Minggu, Bulan atau Triwulan, lalu pindah periode dengan ‹ dan ›.',
+                    'Pantau Kegiatan hanya untuk memantau: halaman ini menampilkan semua kegiatan Anda di Kinetik dan tidak dipakai untuk mengisi. Label di kolom kipApp menunjukkan statusnya: "Di kipApp" berarti sudah tersinkron, "Hanya di Kinetik" berarti belum ada di kipApp, dan "Gagal dikirim" berarti sudah dicoba dikirim tetapi ditolak kipApp, dengan alasannya di bawah label. Tombol di atas tabel menyaring per status, lengkap dengan jumlahnya. Kolom "Dikirim" adalah tanggal kegiatan dikirim ke atasan, langkah yang terpisah. Saring per Minggu, Bulan atau Triwulan, lalu pindah periode dengan ‹ dan ›. Admin tetap melihat "Kegiatan kipApp": salinan kegiatan kipApp semua pegawai.',
                     'Ringkasan Rapat di Beranda menunjukkan rapat mingguan dan bulanan tim Anda: Lengkap, Sebagian, atau Belum. Klik satu status untuk membaca hasil rapatnya: tabel satu baris per RK berisi parafrase PJ, target, capaian dan persen, ditambah bukti rapat.',
                     'Di Rekap Tim, anggota hanya melihat hasil rapat itu. Kegiatan dan isian anggota lain tidak ditampilkan. Hanya PJ yang menulis parafrase.',
                 ],
