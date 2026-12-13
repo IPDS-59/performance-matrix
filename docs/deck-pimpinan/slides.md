@@ -104,6 +104,7 @@ Tujuan akhirnya, pegawai cukup memakai Kinetik.
 <div class="card ok"><span class="tag">Sudah</span> <b>Rekap Mingguan</b> per anggota: klaim kegiatan dan bukti dukung</div>
 <div class="card ok"><span class="tag">Sudah</span> <b>Rekap Bulanan</b> dan <b>Triwulanan</b> disusun dari data mingguan</div>
 <div class="card ok"><span class="tag">Sudah</span> Ekspor ke Excel</div>
+<div class="card ok"><span class="tag">Sudah</span> <b>Pantau Kegiatan</b>: tiap pegawai melihat kegiatan mana yang sudah di kipApp, hanya di Kinetik, atau gagal dikirim</div>
 
 <!--
 Kegiatan ditarik dari kipApp. Setiap anggota mengklaim kegiatannya pada rekap mingguan dan melampirkan bukti.

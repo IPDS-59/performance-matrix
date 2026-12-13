@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Kinetik\PlanStage;
+use App\Kinetik\PlanStatus;
 use App\Models\KipActivity;
+use App\Models\PlanItem;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -28,14 +31,18 @@ class KipActivityController extends Controller
         };
         $inPeriod = fn (Builder $q) => $q->when($from, fn (Builder $q) => $q->duringWeek($from->toDateString(), $to->toDateString()));
 
-        // Admins (kipApp managers) see every employee's activities; everyone else
-        // is scoped to their own linked employee.
+        // Admins (kipApp managers) see every employee's kipApp activities.
         $canViewAll = $request->user()->can('manage-kip-integration');
         $ownEmployeeId = $request->user()->employee?->id;
+        $filters = ['q' => $search, 'status' => $status, 'period' => $period, 'date' => $anchor->toDateString(), 'from' => $from?->toDateString(), 'to' => $to?->toDateString()];
+
+        // Pantau Kegiatan: the person's own Kinetik kegiatan and whether each is in kipApp. Admins keep the kipApp mirror.
+        if (! $canViewAll) {
+            return $this->own($ownEmployeeId, $search, $filters, $from, $to);
+        }
 
         $activities = KipActivity::query()
             ->with('employee:id,name,display_name,nip_lama')
-            ->when(! $canViewAll, fn (Builder $q) => $q->where('employee_id', $ownEmployeeId))
             ->tap($inPeriod)
             ->when($search !== '', function (Builder $query) use ($search) {
                 $query->where(function (Builder $q) use ($search) {
@@ -64,25 +71,68 @@ class KipActivityController extends Controller
                 'is_sent' => $a->sent_at !== null,
             ]);
 
-        $scopeQuery = fn () => KipActivity::query()
-            ->when(! $canViewAll, fn (Builder $q) => $q->where('employee_id', $ownEmployeeId))
-            ->tap($inPeriod);
+        $scopeQuery = fn () => KipActivity::query()->tap($inPeriod);
 
         return Inertia::render('Kinetik/Activities', [
             'activities' => $activities,
-            'filters' => [
-                'q' => $search,
-                'status' => $status,
-                'period' => $period,
-                'date' => $anchor->toDateString(),
-                'from' => $from?->toDateString(),
-                'to' => $to?->toDateString(),
-            ],
+            'filters' => $filters,
             'stats' => [
                 'total' => $scopeQuery()->count(),
                 'sent' => $scopeQuery()->whereNotNull('sent_at')->count(),
             ],
             'canViewAll' => $canViewAll,
+        ]);
+    }
+
+    /**
+     * One person's kegiatan with where each stands against kipApp: in kipApp (PlanStage past planned), only in Kinetik,
+     * or tried and refused (push_error kept). Whether it went to the atasan stays as a column, not a filter.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function own(?int $employeeId, string $search, array $filters, ?Carbon $from, ?Carbon $to): Response
+    {
+        $kip = in_array($filters['status'], ['in_kipapp', 'kinetik_only', 'failed'], true) ? $filters['status'] : 'all';
+        $inKipApp = fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNotNull('kip_external_id')
+            ->orWhereIn('status', [PlanStatus::Pushed->value, PlanStatus::InProgress->value, PlanStatus::Done->value]));
+        $onlyHere = fn (Builder $q) => $q->whereNull('kip_external_id')->where('status', PlanStatus::Planned->value);
+        $scope = fn () => PlanItem::query()->where('employee_id', $employeeId)->where('status', '!=', PlanStatus::Cancelled->value)
+            ->when($from, fn (Builder $q) => $q->duringWeek($from->toDateString(), $to->toDateString()));
+
+        $items = $scope()->with('performancePlan:id,description')
+            ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w->where('description', 'like', "%{$search}%")
+                ->orWhereHas('performancePlan', fn (Builder $p) => $p->where('description', 'like', "%{$search}%"))))
+            ->when($kip === 'in_kipapp', $inKipApp)
+            ->when($kip === 'kinetik_only', $onlyHere)
+            ->when($kip === 'failed', fn (Builder $q) => $onlyHere($q)->whereNotNull('push_error'))
+            ->orderByDesc('date_start')->orderByDesc('id')
+            ->paginate(25)->withQueryString()
+            ->through(function (PlanItem $p) {
+                $here = $p->stage() === PlanStage::Planned;
+
+                return [
+                    'id' => $p->id,
+                    'date_start' => substr((string) $p->date_start, 0, 10),
+                    'description' => $p->description,
+                    'rk_name' => $p->performancePlan?->description,
+                    'progress' => (int) $p->progress,
+                    'evidence_url' => $p->evidence_url,
+                    'kip' => $here ? ($p->push_error ? 'failed' : 'kinetik_only') : 'in_kipapp',
+                    'push_error' => $here ? $p->push_error : null,
+                    'sent_at' => $p->kip_sent_at?->toDateString(),
+                ];
+            });
+
+        return Inertia::render('Kinetik/Activities', [
+            'activities' => $items,
+            'filters' => [...$filters, 'status' => $kip],
+            'stats' => [
+                'total' => $scope()->count(),
+                'in_kipapp' => $scope()->tap($inKipApp)->count(),
+                'kinetik_only' => $scope()->tap($onlyHere)->count(),
+                'failed' => $scope()->tap($onlyHere)->whereNotNull('push_error')->count(),
+            ],
+            'canViewAll' => false,
         ]);
     }
 }
