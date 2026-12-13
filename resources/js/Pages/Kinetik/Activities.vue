@@ -4,7 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
-import { CheckCircle2, ChevronLeft, ChevronRight, Circle, ExternalLink } from 'lucide-vue-next';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock, ExternalLink } from 'lucide-vue-next';
 import { useDateFormat } from '@/composables/useDateFormat';
 import type { KipActivityRow, Paginated } from '@/types';
 
@@ -12,14 +12,15 @@ const props = defineProps<{
     activities: Paginated<KipActivityRow>;
     filters: {
         q: string;
-        status: 'all' | 'sent' | 'unsent';
+        /** Admin: sent to the atasan. Pantau Kegiatan: where the kegiatan stands against kipApp. */
+        status: 'all' | 'sent' | 'unsent' | 'in_kipapp' | 'kinetik_only' | 'failed';
         period: 'all' | 'week' | 'month' | 'quarter';
         /** Anchor date of the period (YYYY-MM-DD). */
         date: string;
         from: string | null;
         to: string | null;
     };
-    stats: { total: number; sent: number };
+    stats: { total: number; sent?: number; in_kipapp?: number; kinetik_only?: number; failed?: number };
     canViewAll: boolean;
 }>();
 
@@ -27,6 +28,19 @@ const search = ref(props.filters.q);
 const status = ref(props.filters.status);
 const period = ref(props.filters.period);
 const anchor = ref(props.filters.date);
+
+// Pantau Kegiatan: one filter per kipApp state, with its count.
+const KIP_FILTERS = computed(() => [
+    { value: 'all', label: 'Semua', count: props.stats.total },
+    { value: 'in_kipapp', label: 'Di kipApp', count: props.stats.in_kipapp ?? 0 },
+    { value: 'kinetik_only', label: 'Hanya di Kinetik', count: props.stats.kinetik_only ?? 0 },
+    { value: 'failed', label: 'Gagal dikirim', count: props.stats.failed ?? 0 },
+] as const);
+const KIP_BADGE = {
+    in_kipapp: { label: 'Di kipApp', icon: CheckCircle2, class: 'border-green-200 bg-green-100 text-green-800' },
+    kinetik_only: { label: 'Hanya di Kinetik', icon: Clock, class: 'border-amber-200 bg-amber-50 text-amber-800' },
+    failed: { label: 'Gagal dikirim', icon: AlertCircle, class: 'border-red-200 bg-red-50 text-red-800' },
+} as const;
 
 const PERIODS = [
     { value: 'all', label: 'Semua' },
@@ -110,9 +124,9 @@ function formatDate(iso: string | null): string {
             </div>
         </div>
 
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div v-if="canViewAll" class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div class="text-sm text-gray-500">
-                {{ $n(stats.sent) }} dari {{ $n(stats.total) }} kegiatan sudah dikirim ke atasan<template v-if="periodLabel"> ({{ periodLabel }})</template>
+                {{ $n(stats.sent ?? 0) }} dari {{ $n(stats.total) }} kegiatan sudah dikirim ke atasan<template v-if="periodLabel"> ({{ periodLabel }})</template>
             </div>
             <div class="flex items-center gap-2">
                 <Select v-model="status">
@@ -132,6 +146,35 @@ function formatDate(iso: string | null): string {
             </div>
         </div>
 
+        <div v-else class="mb-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex flex-wrap rounded-md border bg-white p-1" role="group" aria-label="Saring status kipApp">
+                    <button
+                        v-for="f in KIP_FILTERS"
+                        :key="f.value"
+                        type="button"
+                        :aria-pressed="status === f.value"
+                        :class="['flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', status === f.value ? 'bg-primary text-primary-foreground' : 'text-gray-700 hover:bg-gray-50']"
+                        @click="status = f.value"
+                    >
+                        {{ f.label }} <span class="tabular-nums opacity-80">({{ $n(f.count) }})</span>
+                    </button>
+                </div>
+                <input
+                    v-model="search"
+                    type="search"
+                    placeholder="Cari kegiatan / RK…"
+                    aria-label="Cari kegiatan"
+                    class="w-64 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+            </div>
+            <p class="text-sm text-gray-600">
+                <template v-if="stats.kinetik_only">{{ $n(stats.kinetik_only) }} kegiatan<template v-if="periodLabel"> ({{ periodLabel }})</template> belum ada di kipApp. Lengkapi dan kirim dari Rekap Mingguan.</template>
+                <template v-else>Semua kegiatan<template v-if="periodLabel"> ({{ periodLabel }})</template> sudah ada di kipApp.</template>
+                Kolom <b>Dikirim</b> adalah pengiriman ke atasan, langkah terpisah.
+            </p>
+        </div>
+
         <div class="rounded-md border bg-white">
             <Table>
                 <TableHeader>
@@ -141,8 +184,10 @@ function formatDate(iso: string | null): string {
                         <TableHead>Uraian</TableHead>
                         <TableHead>Rencana Kinerja</TableHead>
                         <TableHead class="text-center">Progres</TableHead>
-                        <TableHead class="text-center">Status</TableHead>
+                        <TableHead v-if="canViewAll" class="text-center">Status</TableHead>
+                        <TableHead v-else>kipApp</TableHead>
                         <TableHead class="text-center">Bukti</TableHead>
+                        <TableHead v-if="!canViewAll">Dikirim</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -159,7 +204,14 @@ function formatDate(iso: string | null): string {
                             <div class="line-clamp-2 text-sm text-gray-600">{{ act.rk_name ?? '—' }}</div>
                         </TableCell>
                         <TableCell class="text-center text-sm">{{ act.progress != null ? act.progress + '%' : '—' }}</TableCell>
-                        <TableCell class="text-center">
+                        <TableCell v-if="!canViewAll && act.kip">
+                            <span :class="['inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium', KIP_BADGE[act.kip].class]">
+                                <component :is="KIP_BADGE[act.kip].icon" class="h-3 w-3" aria-hidden="true" />
+                                {{ KIP_BADGE[act.kip].label }}
+                            </span>
+                            <p v-if="act.push_error" class="mt-1 line-clamp-2 max-w-xs text-xs text-red-700" :title="act.push_error">{{ act.push_error }}</p>
+                        </TableCell>
+                        <TableCell v-if="canViewAll" class="text-center">
                             <span
                                 :class="act.is_sent
                                     ? 'inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700'
@@ -175,10 +227,11 @@ function formatDate(iso: string | null): string {
                             </a>
                             <span v-else class="text-gray-300">—</span>
                         </TableCell>
+                        <TableCell v-if="!canViewAll" class="whitespace-nowrap text-sm text-gray-700">{{ act.sent_at ? formatDate(act.sent_at) : '–' }}</TableCell>
                     </TableRow>
                     <TableRow v-if="activities.data.length === 0">
-                        <TableCell :colspan="canViewAll ? 7 : 6" class="py-10 text-center text-sm text-gray-400">
-                            Belum ada kegiatan tersinkron.
+                        <TableCell :colspan="7" class="py-10 text-center text-sm text-gray-500">
+                            {{ canViewAll ? 'Belum ada kegiatan tersinkron.' : 'Tidak ada kegiatan untuk saringan ini.' }}
                         </TableCell>
                     </TableRow>
                 </TableBody>

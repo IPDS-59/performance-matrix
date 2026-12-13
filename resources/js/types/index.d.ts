@@ -432,15 +432,20 @@ export interface KipIntegrationStats {
 
 export interface KipActivityRow {
     id: number;
-    employee_id: number;
-    employee_name: string;
+    employee_id?: number;
+    employee_name?: string;
     nip_lama?: string | null;
     date_start: string;
     description?: string | null;
     rk_name?: string | null;
     progress?: number | null;
-    is_sent: boolean;
+    /** Admin (kipApp mirror): sent to the atasan. */
+    is_sent?: boolean;
     evidence_url?: string | null;
+    /** Pantau Kegiatan (a person's own Kinetik kegiatan): where it stands against kipApp, and the refusal when it failed. */
+    kip?: 'in_kipapp' | 'kinetik_only' | 'failed';
+    push_error?: string | null;
+    sent_at?: string | null;
 }
 
 export interface PaginationLink {
