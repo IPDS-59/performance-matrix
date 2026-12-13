@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RecapExport, RecapSegment, RkPanel, TeamRecapEvidence } from '@/types';
-import { paraphrasedOnly } from '@/composables/useRecapExport';
+import { paraphrasedOnly, type SheetRecap } from '@/composables/useRecapExport';
 import RecapSheetView from '@/Components/Kinetik/RecapSheetView.vue';
+import RecapRowDialog from '@/Components/Kinetik/RecapRowDialog.vue';
 import RkKegiatanDialog from '@/Components/Kinetik/RkKegiatanDialog.vue';
 
 /**
- * "Tabel Rapat Mingguan" / "Tabel Rapat Bulanan": the period's recap of one team laid out like the meeting sheet and the
- * "Unduh Excel" file (buildRecapSheet), one line per paraphrase entry, showing only the RK the PJ has written unless the
- * box is cleared. With the RK panels (sent only to the PJ, the head and admins), an RK or entry opens its members' kegiatan.
+ * "Tabel Rapat Mingguan" / "Tabel Rapat Bulanan": the period's recap of one team in the meeting sheet's rows
+ * (buildRecapSheet), one line per paraphrase entry, showing only the RK the PJ has written unless the box is cleared.
+ * The page shows the short columns; an RK or entry opens all of the RK's sheet values, and from there, with the RK
+ * panels (sent only to the PJ, the head and admins), its members' kegiatan. "Unduh Excel" keeps every column.
  */
 const props = defineProps<{
     title: string;
@@ -39,6 +41,11 @@ const data = computed<RecapExport>(() => {
     };
 });
 
+const COLUMNS = ['Tim PJK', 'Rencana Kinerja', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)'];
+const openRecap = ref<SheetRecap | null>(null);
+const canDetail = computed(() => !!openRecap.value && (props.panels ?? []).some(p => p.performance_plan_id === openRecap.value?.row.performance_plan_id));
+const openDetail = (planId: number) => { openRecap.value = null; openPlan.value = planId; };
+
 const openPlan = ref<number | null>(null);
 const openPanel = computed(() => (openPlan.value === null ? null : (props.panels ?? []).find(p => p.performance_plan_id === openPlan.value) ?? null));
 </script>
@@ -47,8 +54,7 @@ const openPanel = computed(() => (openPlan.value === null ? null : (props.panels
     <section class="mb-6" :aria-label="title">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs text-gray-600">
-                Susunan sama dengan "Unduh Excel" (format {{ periodType === 'week' ? 'Rapat Mingguan' : 'Rapat Bulanan' }}). {{ writtenCount }} RK sudah diparafrase PJ.
-                <template v-if="panels?.length"> Klik RK atau uraian untuk melihat kegiatan anggota.</template>
+                {{ writtenCount }} RK sudah diparafrase PJ. Klik RK atau uraian untuk melihat ringkasan lengkapnya<template v-if="panels?.length">, lalu "Detail" untuk kegiatan anggota</template>. "Unduh Excel" tetap memuat semua kolom format {{ periodType === 'week' ? 'Rapat Mingguan' : 'Rapat Bulanan' }}.
             </p>
             <label class="flex items-center gap-2 text-sm text-gray-700">
                 <input v-model="onlyWritten" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
@@ -56,7 +62,8 @@ const openPanel = computed(() => (openPlan.value === null ? null : (props.panels
             </label>
         </div>
         <p v-if="onlyWritten && !writtenCount" class="rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">{{ emptyText }}</p>
-        <RecapSheetView v-else :data="data" :clickable="!!panels?.length" @open-rk="openPlan = $event" />
+        <RecapSheetView v-else :data="data" :columns="COLUMNS" @open-row="openRecap = $event" />
+        <RecapRowDialog :recap="openRecap" :team-name="teamName" :period-type="periodType" :period-label="periodLabel" :can-detail="canDetail" @close="openRecap = null" @detail="openDetail" />
         <RkKegiatanDialog :panel="openPanel" :period-label="periodLabel" @close="openPlan = null" />
     </section>
 </template>
