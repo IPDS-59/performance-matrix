@@ -34,7 +34,7 @@ const count = computed(() => props.panel?.entries.reduce((n, e) => n + e.kegiata
                             <p class="font-medium text-gray-900">{{ k.description }} <span class="font-normal text-gray-600">· {{ when(k) }}</span></p>
                             <p v-if="k.from_note" class="whitespace-pre-line text-gray-700">{{ k.lines.join(' ') }}</p>
                             <p class="text-xs tabular-nums text-gray-700">
-                                Target {{ withUnit(k.target, k.unit) }} · Capaian {{ withUnit(k.capaian, k.unit) }}<template v-if="achievementPercent(k.capaian, k.target) !== null"> ({{ achievementPercent(k.capaian, k.target) }}%)</template>
+                                Target {{ withUnit(k.target, k.unit) }} · Realisasi {{ withUnit(k.capaian, k.unit) }}<template v-if="achievementPercent(k.capaian, k.target) !== null"> · Capaian {{ achievementPercent(k.capaian, k.target) }}%</template>
                             </p>
                         </li>
                     </ul>

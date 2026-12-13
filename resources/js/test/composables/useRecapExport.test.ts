@@ -72,7 +72,7 @@ describe('buildRecapSheet', () => {
 
     it('gives each paraphrase entry its own line with its numbers, the RK and its kendala merged over them, and knows the RK of every line', () => {
         const entry = (position: number, paraphrase: string, target: number, capaian: number, achievement: number) => ({ position, paraphrase, target, target_unit: null, capaian, achievement });
-        const { rows, merges, rowPlans } = buildRecapSheet({
+        const { rows, merges, rowRecaps } = buildRecapSheet({
             period_type: 'month',
             week_start: null,
             teams: [{
@@ -95,7 +95,7 @@ describe('buildRecapSheet', () => {
         expect(merges).toContainEqual({ s: { r: 1, c: 3 }, e: { r: 2, c: 3 } });
         expect(merges).toContainEqual({ s: { r: 1, c: 10 }, e: { r: 2, c: 10 } });
         expect(merges).toContainEqual({ s: { r: 1, c: 2 }, e: { r: 3, c: 2 } });
-        expect(rowPlans).toEqual([null, 988, 988, 346]);
+        expect(rowRecaps?.map(r => r && [r.row.performance_plan_id, r.project])).toEqual([null, [988, 'PES SE2026'], [988, 'PES SE2026'], [346, 'PES SE2026']]);
     });
 
     it('adds the FRA follow-up columns for a quarterly export', () => {

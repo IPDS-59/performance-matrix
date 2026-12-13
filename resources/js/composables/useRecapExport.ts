@@ -7,8 +7,13 @@ type Cell = string | number | null;
 export interface RecapSheet {
     rows: Cell[][];
     merges: XLSX.Range[];
-    /** The RK (performance_plan_id) of each sheet row, header and team-only rows null: a page opens that RK's kegiatan from it. */
-    rowPlans?: Array<number | null>;
+    /** The recap row and Projek of each sheet row, header and team-only rows null: a page opens that RK from it. */
+    rowRecaps?: Array<SheetRecap | null>;
+}
+
+export interface SheetRecap {
+    row: RecapRow;
+    project: string;
 }
 
 const BASE_HEADER = ['No', 'Tim PJK', 'Projek', 'Rencana Kinerja', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)'];
@@ -21,7 +26,7 @@ const FRA_HEADER = ['Link Bukti Tindak Lanjut', 'PIC', 'Batas Waktu'];
 // The Rapat Bulanan sheet: deadline, permasalahan, solusi and RTL per row, from the kendala the PJ tied to the RK.
 const MONTH_HEADER = ['Deadline', 'Permasalahan', 'Solusi', 'Rencana Tindak Lanjut'];
 
-function uraianOf(row: RecapRow): string | null {
+export function uraianOf(row: RecapRow): string | null {
     return row.pj_uraian || row.uraian_aggregated || null;
 }
 
@@ -35,7 +40,7 @@ function listed(values: Array<string | null | undefined>, numbered: boolean, ext
 }
 
 /** The month's deadline, permasalahan, solusi and RTL cells of one row: the PJ's kendala first, then the members' own. */
-function monthCells(row: RecapRow): Cell[] {
+export function monthCells(row: RecapRow): Cell[] {
     const issues = row.issues ?? [];
     const many = issues.length > 1;
     return [
@@ -62,7 +67,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
     const rkAt = base.length;
     const evidenceAt = header.indexOf('Notula');
     const rows: Cell[][] = [header];
-    const rowPlans: Array<number | null> = [null];
+    const rowRecaps: Array<SheetRecap | null> = [null];
     const merges: XLSX.Range[] = [];
     const mergeDown = (col: number, from: number, to: number) => {
         if (to > from) merges.push({ s: { r: from, c: col }, e: { r: to, c: col } });
@@ -79,7 +84,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
             const line: Cell[] = Array(header.length).fill(null);
             line[0] = index + 1; line[1] = team.team_name; line[uraianAt] = 'Tidak ada kegiatan';
             rows.push(line);
-            rowPlans.push(null);
+            rowRecaps.push(null);
             evidence.forEach((value, i) => { rows[teamStart][evidenceAt + i] = value; });
             return;
         }
@@ -94,7 +99,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
 
                 if (!meeting) {
                     rows.push([null, null, null, row.rk_description, uraianOf(row), row.target, row.realization, row.achievement, ...rkCells, ...tail]);
-                    rowPlans.push(row.performance_plan_id);
+                    rowRecaps.push({ row, project: seg.project_name });
                     return;
                 }
                 // One line per paraphrase entry with its own numbers; without entries, the RK's own line as before.
@@ -104,7 +109,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
                 const rkStart = rows.length;
                 lines.forEach((cells, i) => {
                     rows.push([null, null, null, i === 0 ? row.rk_description : null, ...cells, ...(i === 0 ? rkCells : rkCells.map(() => null)), ...tail]);
-                    rowPlans.push(row.performance_plan_id);
+                    rowRecaps.push({ row, project: seg.project_name });
                 });
                 // The RK and its own cells span its entry lines.
                 [3, ...rkCells.map((_, i) => rkAt + i)].forEach((col) => mergeDown(col, rkStart, rows.length - 1));
@@ -120,7 +125,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
         [0, 1, ...evidence.map((_, i) => evidenceAt + i)].forEach((col) => mergeDown(col, teamStart, teamEnd));
     });
 
-    return { rows, merges, rowPlans };
+    return { rows, merges, rowRecaps };
 }
 
 export interface SheetCell {

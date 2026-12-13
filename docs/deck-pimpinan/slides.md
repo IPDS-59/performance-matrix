@@ -118,6 +118,7 @@ Semua bisa diekspor ke Excel.
 <div class="card ok"><span class="tag">Sudah</span> <b>Rekap Tim</b>: baris per kegiatan, baris sejenis digabung menjadi blok <b>Gabungan</b></div>
 <div class="card ok"><span class="tag">Sudah</span> Parafrase uraian, serta <b>Permasalahan, Solusi, dan RTL</b></div>
 <div class="card ok"><span class="tag">Sudah</span> Rekap dapat <b>dikunci</b> setelah ditinjau</div>
+<div class="card ok"><span class="tag">Sudah</span> <b>Tabel Rapat</b> ringkas; klik RK untuk semua kolom dan <b>Detail</b> per anggota</div>
 
 <!--
 PJ tim melihat seluruh kegiatan anggota, menggabungkan baris yang sejenis, menyederhanakan uraian, mengisi permasalahan, solusi dan rencana tindak lanjut, lalu mengunci rekap.
