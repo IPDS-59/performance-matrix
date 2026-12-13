@@ -18,6 +18,7 @@ class ArchiveController extends Controller
 {
     public function index(Request $request): Response
     {
+        abort_unless(config('kinetik.kip.archive'), 404);
         $admin = $request->user()->can('manage-personnel');
 
         return Inertia::render('Kinetik/Archive', [
@@ -30,6 +31,7 @@ class ArchiveController extends Controller
 
     public function data(Request $request): JsonResponse
     {
+        abort_unless(config('kinetik.kip.archive'), 404);
         $data = $request->validate(['employee_id' => ['required', 'integer', 'exists:employees,id'], 'year' => ['required', 'integer', 'min:2020', 'max:2100']]);
         $employee = Employee::findOrFail($data['employee_id']);
         abort_unless($request->user()->can('manage-personnel') || $request->user()->employee?->id === $employee->id, 403);

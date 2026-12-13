@@ -17,6 +17,11 @@ final class FeatureFlags
     public static function definitions(): array
     {
         return [
+            'archive' => [
+                'label' => 'Arsip kipApp',
+                'description' => 'Menu "Arsip kipApp" untuk mengunduh riwayat kegiatan dan RK ke Excel. Mematikannya menyembunyikan menu dan menutup halamannya.',
+                'tested' => true,
+            ],
             'send_to_atasan' => [
                 'label' => 'Kirim kegiatan ke atasan',
                 'description' => 'Tombol untuk mengirim kegiatan yang sudah dikirim ke kipApp agar diperiksa atasan, dan menariknya kembali.',

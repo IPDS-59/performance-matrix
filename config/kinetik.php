@@ -45,6 +45,8 @@ return [
         // "Kirim ke atasan" and "Batalkan kirim" (POST /kegiatan/kirim and /batal). Tested live on
         // 2026-10-19 on a throwaway kegiatan: send, cancel and delete all worked.
         'send_to_atasan' => (bool) env('KIP_SEND_TO_ATASAN', false),
+        // The "Arsip kipApp" menu and page. Only reads Kinetik data, so it is on unless an admin hides it.
+        'archive' => (bool) env('KIP_ARCHIVE', true),
 
         // A kegiatan goes to kipApp only when finished: progres 100, capaian (10+ characters, and the number when a target is set) and
         // bukti dukung. Applies to the hourly run and every send button. Off: any plan is sent on its start date, as before.
