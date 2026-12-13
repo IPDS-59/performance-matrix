@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Search } from 'lucide-vue-next';
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Plus, RefreshCw, Search } from 'lucide-vue-next';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import type { MemberWeekProps, PlanItemRow } from '@/types';
 import RecapPeriodTable from '@/Components/Kinetik/RecapPeriodTable.vue';
@@ -91,6 +91,10 @@ const shiftWeek = (delta: number) => { if (props.weekStart) go(shiftIsoDate(prop
                 <template v-else>
                     <Button variant="ghost" size="sm" @click="toMonths"><ChevronLeft class="mr-1 h-4 w-4" aria-hidden="true" /> Semua bulan {{ year }}</Button>
                     <h2 class="text-lg font-semibold">{{ monthName }}</h2>
+                    <!-- The month's target and capaian in one table: a helper, so it has no menu entry of its own. -->
+                    <Button variant="outline" size="sm" class="ml-auto" as-child>
+                        <Link :href="route('realisasi.monthly', { month: `${year}-${String(month ?? 1).padStart(2, '0')}` })"><ClipboardCheck class="mr-1.5 h-4 w-4" aria-hidden="true" /> Isi capaian sebulan</Link>
+                    </Button>
                 </template>
             </div>
             <RecapPeriodTable :rows="periods" :period-label="view === 'months' ? 'Bulan' : 'Minggu'" written-label="Capaian terisi" locked-label="Terkirim ke atasan" done-status="Terkirim" @open="(k) => (view === 'months' ? openMonth(k) : go(String(k)))" />
