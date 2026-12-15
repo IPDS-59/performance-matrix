@@ -14,6 +14,7 @@ export interface RecapSheet {
 export interface SheetRecap {
     row: RecapRow;
     project: string;
+    team: string;
 }
 
 const BASE_HEADER = ['No', 'Tim PJK', 'Projek', 'Rencana Kinerja', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)'];
@@ -82,7 +83,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
         const segments = team.segments.filter((seg) => seg.rows.length);
         if (!segments.length) {
             const line: Cell[] = Array(header.length).fill(null);
-            line[0] = index + 1; line[1] = team.team_name; line[uraianAt] = 'Tidak ada kegiatan';
+            line[0] = index + 1; line[1] = team.team_name; line[uraianAt] = team.empty_text ?? 'Tidak ada kegiatan';
             rows.push(line);
             rowRecaps.push(null);
             evidence.forEach((value, i) => { rows[teamStart][evidenceAt + i] = value; });
@@ -99,7 +100,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
 
                 if (!meeting) {
                     rows.push([null, null, null, row.rk_description, uraianOf(row), row.target, row.realization, row.achievement, ...rkCells, ...tail]);
-                    rowRecaps.push({ row, project: seg.project_name });
+                    rowRecaps.push({ row, project: seg.project_name, team: team.team_name });
                     return;
                 }
                 // One line per paraphrase entry with its own numbers; without entries, the RK's own line as before.
@@ -109,7 +110,7 @@ export function buildRecapSheet(data: RecapExport): RecapSheet {
                 const rkStart = rows.length;
                 lines.forEach((cells, i) => {
                     rows.push([null, null, null, i === 0 ? row.rk_description : null, ...cells, ...(i === 0 ? rkCells : rkCells.map(() => null)), ...tail]);
-                    rowRecaps.push({ row, project: seg.project_name });
+                    rowRecaps.push({ row, project: seg.project_name, team: team.team_name });
                 });
                 // The RK and its own cells span its entry lines.
                 [3, ...rkCells.map((_, i) => rkAt + i)].forEach((col) => mergeDown(col, rkStart, rows.length - 1));

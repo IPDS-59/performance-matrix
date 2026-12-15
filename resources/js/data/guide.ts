@@ -663,7 +663,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 where: 'Menu Tim → Review Bersama',
                 route: 'team-recap.overview',
                 body: [
-                    'PJ juga punya Review Bersama, dengan tampilan yang sama seperti pimpinan, untuk semua tim (hanya baca). Pilih Mingguan, Bulanan, atau Triwulanan, lalu baca capaian, dan baris yang sudah ditulis parafrasenya. Tombol "Unduh Excel semua tim" memuat semua tim dan kolom Permasalahan.',
+                    'PJ juga punya Review Bersama, dengan tampilan yang sama seperti pimpinan, untuk semua tim (hanya baca). Pilih Mingguan, Bulanan, atau Triwulanan, lalu baca capaian, dan baris yang sudah ditulis parafrasenya. Tombol "Unduh Excel semua tim" memuat semua tim dan kolom Permasalahan. Tab "Hasil rapat" menampilkan isi Tabel Rapat semua tim di layar dalam satu lembar.',
                     'Klik judul kolom Capaian untuk mengurutkan. Ringkasan Rapat di Beranda Anda menunjukkan rekap mingguan dan bulanan tim Anda sudah lengkap, sebagian, atau belum, dan berapa bukti rapat yang sudah dilampirkan.',
                     'Kepatuhan Rencana menampilkan ringkasan dulu (siapa yang belum membuat rencana minggu ini), lalu tabel lengkap bila Anda membukanya.',
                 ],
@@ -764,6 +764,15 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             {
                 title: 'Buka rekap sebuah tim',
                 body: ['Klik nama tim atau tanda panah untuk membaca rekap lengkap tim itu pada periode yang sama.'],
+            },
+            {
+                title: 'Baca hasil rapat semua tim',
+                body: [
+                    'Di atas tabel ada dua tab: "Ringkasan tim" (tabel per tim di atas) dan "Hasil rapat". Tab "Hasil rapat" ada untuk mingguan dan bulanan.',
+                    '"Hasil rapat" menampilkan isi Tabel Rapat semua tim dalam satu lembar, tanpa memilih tim: Tim PJK, Rencana Kinerja, Uraian, Target, Realisasi, Capaian, dan Permasalahan. Hanya RK yang sudah ditulis PJ yang tampil. Tim yang PJ-nya belum menulis tetap tercantum dengan keterangan "PJ belum menulis hasil rapat periode ini".',
+                    'Klik judul kolom Capaian untuk mengurutkan seluruh tim dari capaian tertinggi, klik lagi untuk yang terendah, dan sekali lagi untuk kembali ke urutan tim. Klik baris untuk membuka semua isi RK itu, termasuk solusi dan rencana tindak lanjut pada bulanan.',
+                    'Tab yang dipilih ikut tersimpan di alamat halaman, jadi pindah bulan atau memuat ulang halaman tetap membuka tab yang sama.',
+                ],
             },
             {
                 title: 'Unduh Excel semua tim',
