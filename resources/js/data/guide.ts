@@ -722,7 +722,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 where: 'Menu Beranda dan Monitoring',
                 route: 'dashboard',
                 body: [
-                    'Beranda menjawab empat pertanyaan untuk minggu ini: siapa belum membuat rencana, siapa belum mengirim kegiatan ke atasan, tim mana belum punya rekap rapat mingguan, dan SKP mana menunggu Anda. Nama yang belum ditulis langsung di kotaknya.',
+                    'Beranda menjawab empat pertanyaan untuk minggu ini: siapa belum membuat rencana, siapa belum mengirim kegiatan ke atasan, tim mana belum punya rekap rapat mingguan, dan SKP mana menunggu Anda. Nama yang belum ditulis langsung di kotaknya. Kotak kegiatan ke atasan hanya tampil saat fitur "Kirim kegiatan ke atasan" dinyalakan admin; selama fitur itu mati, Beranda memuat tiga kotak.',
                     'Capaian per tim dan peringkat pegawai ada di menu Monitoring. Konsistensi perencanaan menghitung berapa dari 8 minggu terakhir seorang pegawai membuat rencana. Angka ini tidak menunjukkan beban kerja: satu proyek besar bisa lebih berat daripada lima proyek kecil.',
                 ],
                 shot: SHOTS.pimpinanBeranda,
