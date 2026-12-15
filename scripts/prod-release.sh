@@ -2,7 +2,7 @@
 # Build, upload and activate a production release, and refuse to ship anything but the zip this run built.
 # Why: on 2026-11-06 deploy.sh failed (GitHub 504 during composer install), the glue then picked the newest zip left in the repo
 # folder (22 Oct) and extracted that over production. Never choose a zip by "newest file".
-# Needs docs/credentials/server.txt (username:/password: lines) and playwright-chromium (see scripts/upload-release.mjs).
+# Needs docs/credentials/server.txt (username:/password: lines) and playwright-chromium, taken from ../kinetik-deck-pimpinan next to this repo, or from PLAYWRIGHT_FROM=<a package.json path>.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
