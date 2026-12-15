@@ -52,8 +52,9 @@ function origin(ind: FraIndicatorRow | undefined, i: number): 'edited' | 'system
             </thead>
             <tbody>
                 <tr v-for="(row, r) in body" :key="r">
-                    <td v-if="isHeading(row)" :colspan="header.length + 1" class="sticky left-0 border-b bg-blue-50 px-2 py-1.5 font-semibold text-gray-800">
-                        {{ row.filter(Boolean).join(' ') }}
+                    <!-- The cell spans the whole sheet, so sticking it does nothing; the text inside sticks to the left edge instead. -->
+                    <td v-if="isHeading(row)" :colspan="header.length + 1" class="border-b bg-blue-50 p-0 font-semibold text-gray-800">
+                        <div class="sticky left-0 w-fit max-w-[min(48rem,calc(100vw-4rem))] px-2 py-1.5">{{ row.filter(Boolean).join(' ') }}</div>
                     </td>
                     <template v-else>
                         <template v-for="(_, i) in header" :key="i">
