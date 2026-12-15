@@ -14,7 +14,7 @@ import { useDateFormat } from '@/composables/useDateFormat';
  * Kegiatan, Progress, Capaian, Bukti Dukung, Capaian SKP, Dikirim and an Aksi menu on every row. A click on a row opens the realisasi.
  * With the send setting on, rows can be checked for a bulk action.
  */
-const props = withDefaults(defineProps<{ rows: PlanItemRow[]; canSendToAtasan: boolean; emptyText: string; selected: number[]; actions?: boolean }>(), { actions: true });
+const props = withDefaults(defineProps<{ rows: PlanItemRow[]; canSendToAtasan: boolean; emptyText: string; selected: number[]; actions?: boolean; /** The Dikirim column (date sent to the atasan); hidden while that feature is off. */ showSent?: boolean }>(), { actions: true, showSent: true });
 const emit = defineEmits<{
     open: [item: PlanItemRow];
     edit: [item: PlanItemRow];
@@ -50,7 +50,7 @@ const canChange = (row: PlanItemRow) => row.can_edit && !row.sent;
                     <th class="border-b px-3 py-3">Capaian</th>
                     <th class="border-b px-3 py-3">Bukti Dukung</th>
                     <th class="border-b px-3 py-3 text-center">Capaian SKP</th>
-                    <th class="border-b px-3 py-3">Dikirim</th>
+                    <th v-if="showSent" class="border-b px-3 py-3">Dikirim</th>
                     <th v-if="actions" class="w-24 border-b px-3 py-3"><span class="sr-only">Aksi</span></th>
                 </tr>
             </thead>
@@ -90,7 +90,7 @@ const canChange = (row: PlanItemRow) => row.can_edit && !row.sent;
                     <td class="px-3 py-3 text-center">
                         <CheckCircle2 v-if="row.is_capaian_skp" class="mx-auto h-4 w-4 text-emerald-600" aria-hidden="true" /><span v-if="row.is_capaian_skp" class="sr-only">Masuk capaian SKP</span>
                     </td>
-                    <td class="whitespace-nowrap px-3 py-3 tabular-nums">{{ row.sent_at ? formatDate(row.sent_at, { day: 'numeric', month: 'short', year: 'numeric' }) : '–' }}</td>
+                    <td v-if="showSent" class="whitespace-nowrap px-3 py-3 tabular-nums">{{ row.sent_at ? formatDate(row.sent_at, { day: 'numeric', month: 'short', year: 'numeric' }) : '–' }}</td>
                     <td v-if="actions" class="px-3 py-3" @click.stop>
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>

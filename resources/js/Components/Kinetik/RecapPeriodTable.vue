@@ -8,6 +8,8 @@ const p = withDefaults(defineProps<{ rows: PeriodRow[]; periodLabel: string; wri
 
 // The PJ's weekly and monthly pages send `rks` and have no lock: the status is how many RK already have a paraphrase.
 const byParaphrase = computed(() => p.rows.length > 0 && p.rows.every((r) => r.rks !== undefined));
+// An empty lockedLabel hides that column; a period is then done once every activity has its capaian.
+const showLocked = computed(() => byParaphrase.value || p.lockedLabel !== '');
 const emit = defineEmits<{ open: [key: number | string] }>();
 
 const label = (r: PeriodRow) => (status(r) === 'DONE' ? (byParaphrase.value ? 'Selesai ditulis' : p.doneStatus) : status(r));
@@ -17,6 +19,7 @@ const status = (r: PeriodRow) => {
         if (r.written === 0) return 'Belum ditulis';
         return r.written < (r.rks ?? 0) ? 'Sedang ditulis' : 'DONE';
     }
+    if (!showLocked.value) return r.activities > 0 && r.written >= r.activities ? 'DONE' : r.written > 0 ? 'Sedang ditulis' : r.activities > 0 ? 'Belum ditulis' : 'Belum ada kegiatan';
     return (r.locked ?? 0) > 0 && (r.locked ?? 0) >= r.written && r.written > 0 ? 'DONE' : r.written > 0 ? 'Sedang ditulis' : r.activities > 0 ? 'Belum ditulis' : 'Belum ada kegiatan';
 };
 const tone: Record<string, string> = {
@@ -30,13 +33,13 @@ const tone: Record<string, string> = {
 <template>
     <div class="rounded-lg border bg-white">
         <Table>
-            <TableHeader><TableRow><TableHead>{{ periodLabel }}</TableHead><TableHead>Kegiatan</TableHead><TableHead>{{ byParaphrase ? 'RK dengan kegiatan' : writtenLabel }}</TableHead><TableHead>{{ byParaphrase ? 'RK sudah ditulis' : lockedLabel }}</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>{{ periodLabel }}</TableHead><TableHead>Kegiatan</TableHead><TableHead>{{ byParaphrase ? 'RK dengan kegiatan' : writtenLabel }}</TableHead><TableHead v-if="showLocked">{{ byParaphrase ? 'RK sudah ditulis' : lockedLabel }}</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
             <TableBody>
                 <TableRow v-for="r in rows" :key="r.key" class="cursor-pointer" tabindex="0" :aria-label="`Buka rekap ${r.label}`" @click="emit('open', r.key)" @keydown.enter="emit('open', r.key)">
                     <TableCell class="font-medium">{{ r.label }}<span v-if="r.current" class="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Sekarang</span></TableCell>
                     <TableCell class="tabular-nums">{{ r.activities }}</TableCell>
                     <TableCell class="tabular-nums">{{ byParaphrase ? r.rks : r.written }}</TableCell>
-                    <TableCell class="tabular-nums">{{ byParaphrase ? r.written : r.locked }}</TableCell>
+                    <TableCell v-if="showLocked" class="tabular-nums">{{ byParaphrase ? r.written : r.locked }}</TableCell>
                     <TableCell><span :class="['rounded-full px-2 py-0.5 text-xs font-medium', tone[status(r)]]">{{ label(r) }}</span></TableCell>
                 </TableRow>
             </TableBody>
