@@ -24,6 +24,8 @@ const props = defineProps<{
     /** The RK panels with the members' kegiatan; empty for a plain member, who reads the entries only. */
     panels?: RkPanel[];
     emptyText: string;
+    /** The head reads only what the PJ wrote: no box to show the RKs without a paraphrase. */
+    writtenOnly?: boolean;
 }>();
 
 const onlyWritten = ref(true);
@@ -57,7 +59,7 @@ const openPanel = computed(() => (openPlan.value === null ? null : (props.panels
             <p class="text-xs text-gray-600">
                 Klik baris untuk melihat ringkasan lengkap RK-nya<template v-if="panels?.length">, lalu "Detail" untuk kegiatan anggota</template>. "Unduh Excel" tetap memuat semua kolom format {{ periodType === 'week' ? 'Rapat Mingguan' : 'Rapat Bulanan' }}.
             </p>
-            <label class="flex items-center gap-2 text-sm text-gray-700">
+            <label v-if="!writtenOnly" class="flex items-center gap-2 text-sm text-gray-700">
                 <input v-model="onlyWritten" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
                 Hanya RK yang sudah diparafrase
             </label>

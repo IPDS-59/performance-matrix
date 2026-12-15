@@ -7,11 +7,14 @@ import { evidenceTypeLabel } from '@/composables/useRkRecap';
 
 /**
  * The results of one weekly or monthly meeting as a sheet, for a plain member: one row per RK with the PJ's paraphrase
- * and numbers, then the bukti rapat. The kegiatan and names of the members are not part of it.
+ * and numbers, then the bukti rapat. RKs the PJ has not written about yet are left out. The kegiatan and names of the members are not part of it.
  */
 const props = defineProps<{ title: string; segments: RecapSegment[]; evidences?: TeamRecapEvidence[] }>();
 
-const rows = computed(() => props.segments.flatMap(s => s.rows.map(r => ({ ...r, project_name: s.project_id ? s.project_name : null }))));
+// Only RKs the PJ wrote about: an RK without a paraphrase or uraian says nothing to a member yet.
+const rows = computed(() => props.segments.flatMap(s => s.rows
+    .filter(r => r.entries?.length || r.pj_uraian?.trim())
+    .map(r => ({ ...r, project_name: s.project_id ? s.project_name : null }))));
 // One line per paraphrase entry of the PJ, each with its own numbers; an RK without entries keeps its own line.
 const lines = computed(() => rows.value.flatMap((row, i) => (row.entries?.length
     ? row.entries.map((e, j) => ({ key: `${row.row_key}#${e.position}`, no: j === 0 ? i + 1 : null, project: j === 0 ? row.project_name : null, rk: j === 0 ? row.rk_description : null, text: e.paraphrase, target: e.target, capaian: e.capaian, unit: e.target_unit, percent: e.achievement, entries: row.entries!.length, first: j === 0, rkPercent: row.achievement }))
@@ -54,7 +57,7 @@ const withUnit = (n: number | null | undefined, unit?: string | null) => (n === 
                         <td class="whitespace-nowrap border px-3 py-2 text-right tabular-nums">{{ line.percent !== null ? `${formatNumber(line.percent)}%` : '–' }}</td>
                     </tr>
                     <tr v-if="!rows.length">
-                        <td colspan="7" class="border px-3 py-8 text-center text-gray-500">Belum ada hasil rapat untuk periode ini.</td>
+                        <td colspan="7" class="border px-3 py-8 text-center text-gray-500">PJ belum menulis hasil rapat untuk periode ini.</td>
                     </tr>
                 </tbody>
             </table>
