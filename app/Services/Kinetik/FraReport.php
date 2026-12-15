@@ -36,6 +36,11 @@ class FraReport
                 [$realX, $realY] = $this->fromMonths($ind, $byMonth, $q * 3) ?? [$v?->realization_x, $v?->realization_y];
                 $realization = $this->calc->value($ind, $realX, $realY);
                 $quarters[$q] = [
+                    // The X and Y behind the figures, so the X and Y rows of the sheet match the indicator row above them.
+                    'allocation_x' => $v?->allocation_x,
+                    'allocation_y' => $v?->allocation_y,
+                    'realization_x' => $realX,
+                    'realization_y' => $realY,
                     'allocation_value' => $allocation,
                     'realization_value' => $realization,
                     'capaian_quarter' => $this->calc->capaian($allocation, $realization),

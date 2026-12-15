@@ -11,6 +11,12 @@ export function fmt(value: number | null | undefined): string {
     return value.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 }
 
+/** "X: label" for the numerator row; the imported labels already carry the "X :" prefix, so it is not added twice. */
+export function componentLabel(axis: 'X' | 'Y', label: string | null): string {
+    const text = (label ?? '').trim();
+    return new RegExp(`^${axis}\\s*:`).test(text) ? text : `${axis}: ${text}`;
+}
+
 /** Rows of the LK_Prov sheet (sheet "Kertas Kerja FRA"), with the values of one quarter in the analysis columns. */
 export function buildFraSheet(indicators: FraIndicatorRow[], summary: FraSummary, year: number): Cell[][] {
     const q = summary.quarter;
@@ -60,9 +66,9 @@ export function buildFraSheet(indicators: FraIndicatorRow[], summary: FraSummary
 
         if (ind.unit_type === 'percent') {
             const pick = (key: 'allocation' | 'realization', axis: 'x' | 'y') =>
-                [1, 2, 3, 4].map(n => ind.values[n]?.[`${key}_${axis}` as 'allocation_x'] ?? null);
-            rows.push([null, `X: ${ind.x_label ?? ''}`, null, null, null, ind.target_x, null, ...pick('allocation', 'x'), ...pick('realization', 'x')]);
-            rows.push([null, `Y: ${ind.y_label ?? ''}`, null, null, null, ind.target_y, null, ...pick('allocation', 'y'), ...pick('realization', 'y')]);
+                [1, 2, 3, 4].map(n => ind.quarters[n]?.[`${key}_${axis}` as 'allocation_x'] ?? null);
+            rows.push([null, componentLabel('X', ind.x_label), null, null, null, ind.target_x, null, ...pick('allocation', 'x'), ...pick('realization', 'x')]);
+            rows.push([null, componentLabel('Y', ind.y_label), null, null, null, ind.target_y, null, ...pick('allocation', 'y'), ...pick('realization', 'y')]);
         }
     }
 

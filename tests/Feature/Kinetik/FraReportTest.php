@@ -98,3 +98,19 @@ it('lists a problem that repeats every month once, with the months it was writte
     expect($tw1['obstacle'])->toBe('Jan–Mar: Cakupan  rendah')
         ->and($tw1['solution'])->toBe("Jan, Mar: Cakupan rendah\nFeb: Tambah petugas");
 });
+
+it('gives the X and Y of each quarter from the months, the same figures the indicator row uses', function () {
+    $this->seed(FraIndicatorSeeder::class);
+    $ind = FraIndicator::where('code', '1.1.1.1')->first();
+    FraQuarterValue::updateOrCreate(['fra_indicator_id' => $ind->id, 'quarter' => 1], ['allocation_x' => 2, 'allocation_y' => 6, 'realization_x' => null, 'realization_y' => null]);
+    FraMonthValue::create(['fra_indicator_id' => $ind->id, 'month' => 1, 'x' => 1, 'y' => 3]);
+    FraMonthValue::create(['fra_indicator_id' => $ind->id, 'month' => 3, 'x' => 2, 'y' => 3]);
+
+    $tw1 = (new FraReport(new FraCalculator))->build(FraIndicator::with(['quarterValues', 'monthValues'])->where('id', $ind->id)->get(), 1)['indicators'][0]['quarters'][1];
+
+    expect($tw1['allocation_x'])->toEqual(2)
+        ->and($tw1['allocation_y'])->toEqual(6)
+        ->and($tw1['realization_x'])->toEqual(3)   // Jan + Mar, not the empty quarter figure
+        ->and($tw1['realization_y'])->toEqual(6)
+        ->and($tw1['realization_value'])->toEqual(50);
+});
