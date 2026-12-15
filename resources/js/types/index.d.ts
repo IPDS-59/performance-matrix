@@ -599,6 +599,11 @@ export interface PresensiRow {
 }
 
 export interface FraQuarter {
+    /** The X and Y behind the figures; realisation comes from the months entered up to the end of the quarter. */
+    allocation_x: number | null;
+    allocation_y: number | null;
+    realization_x: number | null;
+    realization_y: number | null;
     allocation_value: number;
     realization_value: number;
     capaian_quarter: number | null;
