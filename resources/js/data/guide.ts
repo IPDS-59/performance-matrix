@@ -580,7 +580,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             },
             {
                 title: 'Rekap bulanan dan triwulanan (FRA)',
-                where: 'Menu Tim → Rekap Tim → Bulanan atau Triwulanan (FRA)',
+                where: 'Menu Tim → Rekap Tim → Bulanan atau Triwulanan',
                 route: 'team-recap.monthly',
                 body: [
                     'Halaman bulanan dibuka dengan daftar Januari sampai Desember. Pilih satu bulan untuk membuka rekapnya; tombol "Semua bulan" membawa Anda kembali ke daftar, dan tombol ‹ dan › di samping nama bulan membuka bulan sebelumnya atau sesudahnya tanpa kembali ke daftar. Rekap sebuah bulan memakai kartu dan popup yang sama dengan mingguan, per RK. Tab "Tabel Rapat Bulanan" menampilkan parafrase bulan itu dalam tabel ringkas yang sama dengan mingguan; popup tiap RK dan "Unduh Excel" memuat semua kolom Excel Rapat Bulanan. Awalnya hanya RK yang sudah diparafrase yang tampil. Kendala RK ditulis PJ di popup yang sama dengan parafrase, di bagian "Kendala bulan ini": tekan "+ Tambah kendala", lalu isi permasalahan, solusi, rencana tindak lanjut, dan deadline. Satu RK boleh punya beberapa kendala; kosongkan bila RK lancar. Isian ini mengisi kolom Deadline, Permasalahan, Solusi, dan Rencana Tindak Lanjut; permasalahan yang ditulis anggota di kegiatannya menyusul di bawahnya. Parafrase mingguan bulan itu tampil di popup sebagai bahan, lengkap dengan tombol "Sisipkan".',
@@ -1094,7 +1094,7 @@ export const GUIDE_STATUS: GuideStatusFlow[] = [
     {
         id: 'triwulan',
         title: 'Rekap triwulan (FRA)',
-        where: 'PJ · Rekap Tim → Triwulanan (FRA)',
+        where: 'PJ · Rekap Tim → Triwulanan',
         intro: 'Rekap triwulan dikonfirmasi baris demi baris, lalu dikunci setelah rapat. Kunci ini hanya ada di triwulan.',
         stages: [
             { label: 'Belum', tone: 'amber', meaning: 'Baris RK belum dikonfirmasi PJ.', next: 'Periksa angkanya, isi kendala, solusi dan RTL, lalu konfirmasi. "Konfirmasi semua capaian 100%" mengonfirmasi sekaligus semua baris yang sudah 100%.' },
