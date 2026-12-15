@@ -16,8 +16,9 @@ describe('planStage', () => {
         const done = plan({ status: 'done', in_kipapp: true });
         const sent = plan({ status: 'done', in_kipapp: true, sent: true });
 
-        expect(planStage(done, false)).toMatchObject({ key: 'done', action: null, actionLabel: null });
-        expect(planStage(sent, false)).toMatchObject({ key: 'sent', action: null });
+        expect(planStage(done, false)).toMatchObject({ key: 'done', label: 'Selesai', action: null, actionLabel: null });
+        expect(planStage(done).label).toBe('Selesai, belum dikirim');
+        expect(planStage(sent, false)).toMatchObject({ key: 'sent', label: 'Terkirim ke atasan', action: null });
         expect(planStage(plan({}), false).action).toBe('push');
         expect(planStage(plan({ status: 'pushed', in_kipapp: true }), false).action).toBe('complete');
     });

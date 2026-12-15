@@ -28,7 +28,10 @@ export function planStage(plan: StageInput, sendEnabled = true): PlanStage {
     const stage = stageOf(plan);
     const sendStep = stage.action === 'send' || stage.action === 'unsend';
 
-    return sendEnabled || !sendStep ? stage : { ...stage, action: null, actionLabel: null };
+    if (sendEnabled || !sendStep) return stage;
+
+    // Sending to the atasan happens in kipApp then, so "belum dikirim" would point at a step Kinetik does not offer.
+    return { ...stage, label: stage.key === 'done' ? 'Selesai' : stage.label, action: null, actionLabel: null };
 }
 
 const STAGES: Record<PlanStageKey, PlanStage> = {
