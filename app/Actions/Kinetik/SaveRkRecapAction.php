@@ -4,6 +4,7 @@ namespace App\Actions\Kinetik;
 
 use App\Models\Employee;
 use App\Models\RkRecap;
+use App\Models\TeamIssue;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -46,6 +47,39 @@ class SaveRkRecapAction
                     $recap->position = $i + 1;
                 }
                 $recap->save();
+            }
+            $existing->slice($clean->count())->each->delete();
+        });
+    }
+
+    /**
+     * The month's kendala of one RK, written next to its paraphrase (they were a page of their own, "Kendala Bulanan",
+     * until 2026-12-15). The list replaces what was there in order; a row keeps its status, PIC and link, which the form
+     * no longer shows. A row with no permasalahan is dropped.
+     *
+     * @param  array{team_id: int, performance_plan_id: int, period_type: string, period_start: string}  $data
+     * @param  list<array{issue?: ?string, solution?: ?string, follow_up?: ?string, deadline?: ?string}>  $issues
+     */
+    public function saveIssues(Employee $actor, array $data, array $issues): void
+    {
+        $month = Carbon::parse($data['period_start']);
+        $clean = collect($issues)
+            ->map(fn (array $i) => [
+                'issue' => filled($i['issue'] ?? null) ? trim($i['issue']) : null,
+                'solution' => filled($i['solution'] ?? null) ? trim($i['solution']) : null,
+                'follow_up' => filled($i['follow_up'] ?? null) ? trim($i['follow_up']) : null,
+                'deadline' => $i['deadline'] ?? null,
+            ])
+            ->filter(fn (array $i) => $i['issue'] !== null)
+            ->values();
+
+        DB::transaction(function () use ($actor, $data, $month, $clean) {
+            $key = ['team_id' => (int) $data['team_id'], 'performance_plan_id' => (int) $data['performance_plan_id'], 'year' => $month->year, 'month' => $month->month];
+            $existing = TeamIssue::where($key)->orderBy('id')->get()->values();
+
+            foreach ($clean as $i => $values) {
+                $issue = $existing->get($i) ?? new TeamIssue([...$key, 'created_by' => $actor->id]);
+                $issue->fill($values)->save();
             }
             $existing->slice($clean->count())->each->delete();
         });

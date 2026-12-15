@@ -33,9 +33,10 @@ class RecapAggregator
         $items = $this->items($team, $type, $from, $to)->groupBy('performance_plan_id');
         $recaps = RkRecap::forPeriod($team->id, $type, $from->toDateString())->inOrder()->get()->groupBy('performance_plan_id');
         $context = $type === 'month' ? $this->weekParaphrases($team, $from, $to) : collect();
+        $issues = $type === 'month' ? $this->issues($team, $from->year, [$from->month])->groupBy('performance_plan_id') : collect();
 
         return $this->teamPlans($team)
-            ->map(function (PerformancePlan $plan) use ($items, $recaps, $context) {
+            ->map(function (PerformancePlan $plan) use ($items, $recaps, $context, $issues) {
                 $planItems = $items->get($plan->id, collect());
 
                 return [
@@ -50,6 +51,8 @@ class RecapAggregator
                     'recaps' => self::recapEntries($recaps->get($plan->id, collect())),
                     'default_unit' => $planItems->pluck('target_unit')->filter()->first() ?? $plan->target_unit,
                     'weeks' => $context->get($plan->id, []),
+                    // Month: the PJ's kendala of the RK, written in the same form as the paraphrase.
+                    'issues' => $issues->get($plan->id, collect())->map(fn (TeamIssue $i) => self::issueFields($i))->values()->all(),
                 ];
             })
             // RK with entries or a recap first, then alphabetical.
@@ -75,25 +78,59 @@ class RecapAggregator
     {
         // The kendala the PJ tied to an RK this month go on that RK's row, like the Rapat Bulanan sheet's permasalahan,
         // solusi, RTL and deadline columns. An RK with only a kendala still gets its row.
-        $issues = TeamIssue::linksRk()
-            ? TeamIssue::where('team_id', $team->id)->where('year', $year)->where('month', $month)->whereNotNull('performance_plan_id')
-                ->orderBy('id')->get()->groupBy('performance_plan_id')
-            : collect();
+        $issues = $this->issues($team, $year, [$month])->groupBy('performance_plan_id');
         $segments = $this->segments($team, 'month', Carbon::create($year, $month, 1), $this->noOverrides(), $issues->keys());
 
         return array_map(fn (array $segment) => [
             ...$segment,
             'rows' => array_map(fn (array $row) => [
                 ...$row,
-                'issues' => $issues->get($row['performance_plan_id'], collect())->map(fn (TeamIssue $i) => [
-                    'issue' => $i->issue,
-                    'solution' => $i->solution,
-                    'follow_up' => $i->follow_up,
-                    'deadline' => $i->deadline?->toDateString(),
-                    'status' => $i->status,
-                ])->values()->all(),
+                'issues' => $issues->get($row['performance_plan_id'], collect())->map(fn (TeamIssue $i) => self::issueFields($i))->values()->all(),
             ], $segment['rows']),
         ], $segments);
+    }
+
+    /**
+     * The kendala the PJ wrote on the team's RK in the given months.
+     *
+     * @param  list<int>  $months
+     * @return Collection<int, TeamIssue>
+     */
+    private function issues(Team $team, int $year, array $months): Collection
+    {
+        if (! TeamIssue::linksRk()) {
+            return collect();
+        }
+
+        return TeamIssue::where('team_id', $team->id)->where('year', $year)->whereIn('month', $months)->whereNotNull('performance_plan_id')
+            ->orderBy('month')->orderBy('id')->get();
+    }
+
+    /** @return array{issue: string, solution: ?string, follow_up: ?string, deadline: ?string, status: string} */
+    private static function issueFields(TeamIssue $i): array
+    {
+        return ['issue' => $i->issue, 'solution' => $i->solution, 'follow_up' => $i->follow_up, 'deadline' => $i->deadline?->toDateString(), 'status' => $i->status];
+    }
+
+    /**
+     * The quarter's kendala, solusi and RTL of each RK, built from its months' kendala ("Okt: …" one line each), and the
+     * latest deadline among them. The PJ's own quarter text wins where there is one; an emptied field takes these again.
+     *
+     * @return Collection<int, array{obstacle: ?string, solution: ?string, follow_up_plan: ?string, deadline: ?string}>
+     */
+    private function quarterIssues(Team $team, int $year, int $quarter): Collection
+    {
+        $short = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $lines = fn (Collection $issues, string $field) => self::joinLines($issues->filter(fn (TeamIssue $i) => filled($i->{$field}))
+            ->map(fn (TeamIssue $i) => $short[$i->month].': '.trim((string) $i->{$field})));
+
+        return $this->issues($team, $year, range($quarter * 3 - 2, $quarter * 3))->groupBy('performance_plan_id')
+            ->map(fn (Collection $issues) => [
+                'obstacle' => $lines($issues, 'issue'),
+                'solution' => $lines($issues, 'solution'),
+                'follow_up_plan' => $lines($issues, 'follow_up'),
+                'deadline' => $issues->max(fn (TeamIssue $i) => $i->deadline?->toDateString()),
+            ]);
     }
 
     /**
@@ -111,8 +148,25 @@ class RecapAggregator
             ->where('period_quarter', $quarter)
             ->get()
             ->keyBy(fn (RecapOverride $o) => self::rowKey($o->performance_plan_id, $o->project_id));
+        $fromMonths = $this->quarterIssues($team, $year, $quarter);
 
-        return $this->segments($team, 'quarter', Carbon::create($year, ($quarter - 1) * 3 + 1, 1), $overrides);
+        return array_map(fn (array $segment) => [
+            ...$segment,
+            'rows' => array_map(function (array $row) use ($fromMonths) {
+                $months = $fromMonths->get($row['performance_plan_id']);
+                if ($months === null) {
+                    return $row;
+                }
+
+                return [
+                    ...$row,
+                    'obstacle' => filled($row['obstacle']) ? $row['obstacle'] : $months['obstacle'],
+                    'solution' => filled($row['solution']) ? $row['solution'] : $months['solution'],
+                    'follow_up_plan' => filled($row['follow_up_plan']) ? $row['follow_up_plan'] : $months['follow_up_plan'],
+                    'follow_up_deadline' => $row['follow_up_deadline'] ?? $months['deadline'],
+                ];
+            }, $segment['rows']),
+        ], $this->segments($team, 'quarter', Carbon::create($year, ($quarter - 1) * 3 + 1, 1), $overrides));
     }
 
     /**

@@ -227,7 +227,7 @@ export interface RecapRow {
     pj_uraian?: string | null;
     /** Week and month: the PJ's paraphrase entries, each with its own numbers; one meeting-sheet line each. */
     entries?: RecapEntry[];
-    /** Month only: the kendala the PJ tied to this RK in Kendala Bulanan. */
+    /** Month only: the kendala the PJ wrote on this RK with its paraphrase. */
     issues?: RecapIssue[];
     is_overridden: boolean;
     pic_employee_id?: number | null;
@@ -294,6 +294,8 @@ export interface RkPanel {
     default_unit: string | null;
     /** Monthly only: the weekly paraphrases of the month. */
     weeks: Array<{ label: string; start: string; paraphrase: string }>;
+    /** Monthly only: the PJ's kendala of the RK, in order. */
+    issues: RecapIssue[];
 }
 
 export interface RecapSegment {
@@ -959,18 +961,3 @@ export interface RecapIssue {
     status: 'open' | 'in_progress' | 'done';
 }
 
-/** One kendala of a team in one month (Kendala Bulanan). */
-export interface TeamIssueRow {
-    id: number;
-    month: number;
-    /** The RK it belongs to, or null for a team-wide kendala. */
-    performance_plan_id: number | null;
-    rk_label: string | null;
-    issue: string;
-    solution: string | null;
-    follow_up: string | null;
-    pic: string | null;
-    deadline: string | null;
-    status: 'open' | 'in_progress' | 'done';
-    evidence_url: string | null;
-}
