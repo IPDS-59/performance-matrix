@@ -41,7 +41,8 @@ const data = computed<RecapExport>(() => {
     };
 });
 
-const COLUMNS = ['Tim PJK', 'Rencana Kinerja', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)'];
+// The page holds one team, so its name heads the table instead of filling a column.
+const COLUMNS = ['Rencana Kinerja', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)'];
 const openRecap = ref<SheetRecap | null>(null);
 const canDetail = computed(() => !!openRecap.value && (props.panels ?? []).some(p => p.performance_plan_id === openRecap.value?.row.performance_plan_id));
 const openDetail = (planId: number) => { openRecap.value = null; openPlan.value = planId; };
@@ -54,7 +55,7 @@ const openPanel = computed(() => (openPlan.value === null ? null : (props.panels
     <section class="mb-6" :aria-label="title">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs text-gray-600">
-                {{ writtenCount }} RK sudah diparafrase PJ. Klik RK atau uraian untuk melihat ringkasan lengkapnya<template v-if="panels?.length">, lalu "Detail" untuk kegiatan anggota</template>. "Unduh Excel" tetap memuat semua kolom format {{ periodType === 'week' ? 'Rapat Mingguan' : 'Rapat Bulanan' }}.
+                Klik baris untuk melihat ringkasan lengkap RK-nya<template v-if="panels?.length">, lalu "Detail" untuk kegiatan anggota</template>. "Unduh Excel" tetap memuat semua kolom format {{ periodType === 'week' ? 'Rapat Mingguan' : 'Rapat Bulanan' }}.
             </p>
             <label class="flex items-center gap-2 text-sm text-gray-700">
                 <input v-model="onlyWritten" type="checkbox" class="h-4 w-4 rounded border-gray-300" />
@@ -62,7 +63,13 @@ const openPanel = computed(() => (openPlan.value === null ? null : (props.panels
             </label>
         </div>
         <p v-if="onlyWritten && !writtenCount" class="rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">{{ emptyText }}</p>
-        <RecapSheetView v-else :data="data" :columns="COLUMNS" @open-row="openRecap = $event" />
+        <div v-else class="overflow-hidden rounded-lg border bg-white">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
+                <h3 class="text-sm font-semibold text-gray-900">{{ teamName }}</h3>
+                <span class="text-sm text-gray-600">{{ periodLabel }} · {{ writtenCount }} RK sudah diparafrase</span>
+            </div>
+            <RecapSheetView :data="data" :columns="COLUMNS" @open-row="openRecap = $event" />
+        </div>
         <RecapRowDialog :recap="openRecap" :team-name="teamName" :period-type="periodType" :period-label="periodLabel" :can-detail="canDetail" @close="openRecap = null" @detail="openDetail" />
         <RkKegiatanDialog :panel="openPanel" :period-label="periodLabel" @close="openPlan = null" />
     </section>
