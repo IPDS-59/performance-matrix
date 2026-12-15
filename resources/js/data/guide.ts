@@ -572,7 +572,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                     '"Simpan" menyimpan dan menutup popup; hasilnya langsung tampil di kartu RK. Tidak ada kunci: parafrase, target dan capaian boleh diubah lagi kapan saja.',
                     'Hanya PJ yang bisa menulis. PIC RK dan anggota lain hanya membaca.',
                 ],
-                tip: 'Parafrase dibaca semua anggota tim dan pimpinan sebagai hasil rapat. Anggota melihatnya dalam bentuk tabel, tanpa kegiatan anggota lain; RK yang belum Anda tulis tidak muncul di tabel mereka.',
+                tip: 'Parafrase dibaca semua anggota tim dan pimpinan sebagai hasil rapat. Anggota melihatnya dalam bentuk tabel, tanpa kegiatan anggota lain; RK yang belum Anda tulis tidak muncul bagi anggota maupun pimpinan.',
             },
             {
                 title: 'Tambah bukti rapat',
@@ -778,6 +778,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                     'Lengkap berarti semua RK yang punya kegiatan sudah ada parafrasenya. Sebagian berarti baru sebagian. Belum berarti belum ada. Minggu yang belum terjadi tampil tanda strip, bukan Belum. Angka kecil di samping status adalah jumlah bukti rapat yang dilampirkan PJ.',
                     'Tiga angka di atas merangkum bulan itu: rekap mingguan lengkap, rekap bulanan lengkap, dan tim yang punya bukti rapat. Klik satu status untuk membuka rekap tim itu.',
                     'Teks parafrase PJ tidak ditampilkan kepada pimpinan. Pimpinan membaca angka, status, dan bukti rapat.',
+                    'Di rekap tim yang dibuka, tab "Isi per RK" dan Tabel Rapat hanya memuat RK yang sudah ditulis PJ. RK yang belum ditulis tidak ditampilkan.',
                 ],
                 shot: SHOTS.ringkasanRapat,
                 tip: 'Tim yang tidak mengunci rekap mingguan terlihat paling cepat di sini, sebelum rapat.',

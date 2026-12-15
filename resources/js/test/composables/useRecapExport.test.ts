@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildRecapSheet, paraphrasedOnly, sheetCells } from '@/composables/useRecapExport';
+import { buildRecapSheet, paraphrasedOnly, sheetCells, writtenPanels } from '@/composables/useRecapExport';
 import type { RecapExport, RecapRow } from '@/types';
 
 function row(overrides: Partial<RecapRow> = {}): RecapRow {
@@ -138,5 +138,15 @@ describe('paraphrasedOnly', () => {
 
         expect(kept).toHaveLength(1);
         expect(kept[0].rows.map(r => r.pj_uraian)).toEqual(['ditulis']);
+    });
+});
+
+describe('writtenPanels', () => {
+    it('keeps the RK panels whose RK the PJ has written in the period', () => {
+        const segments = [{ project_id: 1, project_name: 'A', rows: [row({ performance_plan_id: 7, pj_uraian: 'ditulis' }), row({ row_key: '8:1', performance_plan_id: 8, pj_uraian: null })] }];
+        const panels = [{ performance_plan_id: 7 }, { performance_plan_id: 8 }, { performance_plan_id: 9 }];
+
+        expect(writtenPanels(panels, segments).map(p => p.performance_plan_id)).toEqual([7]);
+        expect(writtenPanels(panels, [])).toEqual([]);
     });
 });

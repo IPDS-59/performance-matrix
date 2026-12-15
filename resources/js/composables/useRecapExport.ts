@@ -156,6 +156,12 @@ export function paraphrasedOnly(segments: RecapSegment[]): RecapSegment[] {
         .filter(seg => seg.rows.length > 0);
 }
 
+/** The RK panels the PJ has written about in the period, judged like the meeting sheet: by the paraphrase in the results. */
+export function writtenPanels<T extends { performance_plan_id: number }>(panels: T[], segments: RecapSegment[]): T[] {
+    const written = new Set(paraphrasedOnly(segments).flatMap(s => s.rows.map(r => r.performance_plan_id)));
+    return panels.filter(p => written.has(p.performance_plan_id));
+}
+
 /**
  * Download the office-wide recap for a period as .xlsx.
  */

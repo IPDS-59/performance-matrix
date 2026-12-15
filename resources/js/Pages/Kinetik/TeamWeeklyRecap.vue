@@ -5,7 +5,7 @@ import RecapToolbar from '@/Components/Kinetik/RecapToolbar.vue';
 import MemberCompletenessCard from '@/Components/Kinetik/MemberCompletenessCard.vue';
 import RkPicker from '@/Components/Kinetik/RkPicker.vue';
 import RkRecapPanel from '@/Components/Kinetik/RkRecapPanel.vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import type { MemberCompleteness, PeriodRow, RecapSegment, RkPanel, TeamOption, TeamRecapEvidence, TeamWeekPlan } from '@/types';
 import TeamMeetingTable from '@/Components/Kinetik/TeamMeetingTable.vue';
@@ -18,7 +18,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { ExternalLink, Trash2 } from 'lucide-vue-next';
 import InputError from '@/Components/InputError.vue';
-import { useRecapExport } from '@/composables/useRecapExport';
+import { useRecapExport, writtenPanels } from '@/composables/useRecapExport';
 import RecapSheetTab from '@/Components/Kinetik/RecapSheetTab.vue';
 import { shiftIsoDate, useDateFormat } from '@/composables/useDateFormat';
 import { evidenceTypeLabel, useRecapEvidence } from '@/composables/useRkRecap';
@@ -68,8 +68,11 @@ const toMonths = () => go({ year: props.year });
 const toWeeks = () => go({ year: props.year, month: props.month ?? undefined });
 const shiftYear = (delta: number) => go({ year: props.year + delta });
 
-const selected = ref<number | null>(props.panels[0]?.performance_plan_id ?? null);
-const panel = computed(() => props.panels.find(p => p.performance_plan_id === selected.value) ?? props.panels[0] ?? null);
+// The head (not the PJ of this team) reads only the RKs the PJ has written about, like a member.
+const headOnly = computed(() => usePage().props.auth.user.role === 'head' && !props.canManage);
+const shownPanels = computed(() => (headOnly.value ? writtenPanels(props.panels, props.results ?? []) : props.panels));
+const selected = ref<number | null>(shownPanels.value[0]?.performance_plan_id ?? null);
+const panel = computed(() => shownPanels.value.find(p => p.performance_plan_id === selected.value) ?? shownPanels.value[0] ?? null);
 // Only the PJ writes for the RK.
 const canEdit = computed(() => props.canManage);
 
@@ -141,12 +144,12 @@ const teamName = computed(() => props.teams.find(t => t.id === props.selectedTea
                     <button type="button" role="tab" :aria-selected="tab === 'lembar'" :class="['rounded-md px-3 py-1.5 text-sm font-medium', tab === 'lembar' ? 'bg-primary text-primary-foreground' : 'text-gray-700']" @click="tab = 'lembar'">Tabel Rapat Mingguan</button>
                 </div>
 
-                <RecapSheetTab v-if="tab === 'lembar'" title="Tabel Rapat Mingguan" period-type="week" :period-label="formatWeekRange(weekStart, weekEnd)" :team-name="teamName" :results="results ?? []" :week-start="weekStart" :evidences="evidences" :panels="panels" empty-text="Belum ada parafrase PJ untuk minggu ini." />
+                <RecapSheetTab v-if="tab === 'lembar'" title="Tabel Rapat Mingguan" period-type="week" :period-label="formatWeekRange(weekStart, weekEnd)" :team-name="teamName" :results="results ?? []" :week-start="weekStart" :evidences="evidences" :panels="panels" :written-only="headOnly" empty-text="Belum ada parafrase PJ untuk minggu ini." />
 
                 <template v-else>
-                    <p v-if="!panels.length" class="mb-6 rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">Tim ini belum punya RK.</p>
+                    <p v-if="!shownPanels.length" class="mb-6 rounded-md border border-dashed border-gray-200 bg-gray-50 py-10 text-center text-sm text-gray-600">{{ headOnly && panels.length ? 'PJ belum menulis hasil rapat untuk periode ini.' : 'Tim ini belum punya RK.' }}</p>
                     <template v-else-if="panel">
-                        <RkPicker v-model="selected" :panels="panels" />
+                        <RkPicker v-model="selected" :panels="shownPanels" />
                         <RkRecapPanel class="mb-4" :panel="panel" :team-id="selectedTeamId" period-type="week" :period-start="weekStart" :can-edit="canEdit" />
                     </template>
                 </template>
