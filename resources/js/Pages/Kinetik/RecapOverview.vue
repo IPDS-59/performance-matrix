@@ -3,7 +3,7 @@ import type { AttentionGroup } from '@/types';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import type { OverviewTeam, RecapPeriodType, ReviewStatus } from '@/types';
+import type { OverviewTeam, RecapExport, RecapPeriodType, ReviewStatus } from '@/types';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
@@ -12,6 +12,9 @@ import { useDateFormat } from '@/composables/useDateFormat';
 import { useAchievementColor } from '@/composables/useAchievementColor';
 import { useRecapExport } from '@/composables/useRecapExport';
 import { REVIEW_STATUS_META, reviewStatus } from '@/composables/useReviewStatus';
+import { type SheetRecap } from '@/composables/useRecapExport';
+import RecapSheetView from '@/Components/Kinetik/RecapSheetView.vue';
+import RecapRowDialog from '@/Components/Kinetik/RecapRowDialog.vue';
 
 const props = defineProps<{
     periodType: RecapPeriodType;
@@ -23,6 +26,8 @@ const props = defineProps<{
     weekStart: string;
     weekEnd: string;
     teams: OverviewTeam[];
+    /** "ringkasan": the table of teams; "hasil": what every PJ wrote, as one meeting sheet (week and month). */
+    view: 'ringkasan' | 'hasil';
     attention: AttentionGroup[];
 }>();
 
@@ -61,7 +66,29 @@ function periodParams(type: RecapPeriodType, shift = 0): Record<string, string |
 }
 
 function go(params: Record<string, string | number>) {
-    router.get(route('team-recap.overview'), params, { preserveScroll: true });
+    router.get(route('team-recap.overview'), { ...params, ...(view.value === 'hasil' ? { tampil: 'hasil' } : {}) }, { preserveScroll: true });
+}
+
+// ── Hasil rapat: every team's meeting sheet on one page, without picking a team ──
+
+const view = ref(props.view);
+const hasResults = computed(() => props.periodType !== 'quarter');
+const showResults = computed(() => hasResults.value && view.value === 'hasil');
+const RESULT_COLUMNS = ['Tim PJK', 'Rencana Kinerja', 'Uraian', 'Target', 'Realisasi', 'Capaian Kinerja (%)', 'Permasalahan'];
+// Teams the PJ wrote for first, then the rest by name, each still listed so the head sees who has not written.
+const resultData = computed<RecapExport>(() => ({
+    period_type: props.periodType,
+    week_start: props.periodType === 'week' ? props.weekStart : null,
+    teams: [...props.teams]
+        .sort((a, b) => Number(b.segments.length > 0) - Number(a.segments.length > 0) || a.name.localeCompare(b.name))
+        .map(t => ({ team_name: t.name, segments: t.segments, evidences: {}, empty_text: 'PJ belum menulis hasil rapat periode ini.' })),
+}));
+const writtenTeams = computed(() => props.teams.filter(t => t.segments.length).length);
+const openRecap = ref<SheetRecap | null>(null);
+function setView(next: 'ringkasan' | 'hasil') {
+    view.value = next;
+    // Keep the choice in the address, so a reload or a shared link opens the same tab.
+    router.get(route('team-recap.overview'), { ...periodParams(props.periodType), ...(next === 'hasil' ? { tampil: 'hasil' } : {}) }, { preserveScroll: true, preserveState: true, replace: true, only: ['view'] });
 }
 
 function teamHref(team: OverviewTeam): string {
@@ -199,6 +226,24 @@ function toggle(teamId: number) {
             </div>
         </dl>
 
+        <!-- Which view: the table of teams, or what every PJ wrote -->
+        <div v-if="hasResults" class="mb-3 inline-flex rounded-md border bg-white p-0.5" role="tablist" aria-label="Tampilan">
+            <button v-for="t in ([['ringkasan', 'Ringkasan tim'], ['hasil', 'Hasil rapat']] as const)" :key="t[0]" type="button" role="tab" :aria-selected="view === t[0]"
+                :class="['rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', view === t[0] ? 'bg-primary text-primary-foreground' : 'text-gray-600 hover:text-gray-900']"
+                @click="setView(t[0])">{{ t[1] }}</button>
+        </div>
+
+        <template v-if="showResults">
+            <p class="mb-2 text-xs text-gray-600">
+                Hasil rapat {{ writtenTeams }} dari {{ teams.length }} tim, hanya RK yang sudah ditulis PJ. Klik baris untuk melihat semua isinya; klik judul Capaian untuk mengurutkan seluruh tim.
+            </p>
+            <div class="overflow-hidden rounded-lg border bg-white">
+                <RecapSheetView :data="resultData" :columns="RESULT_COLUMNS" @open-row="openRecap = $event" />
+            </div>
+            <RecapRowDialog :recap="openRecap" :team-name="openRecap?.team ?? ''" :period-type="periodType === 'week' ? 'week' : 'month'" :period-label="periodLabel" :can-detail="false" @close="openRecap = null" />
+        </template>
+
+        <template v-else>
         <!-- Review filters -->
         <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
             <Select v-model="teamFilter">
@@ -340,5 +385,6 @@ function toggle(teamId: number) {
                 </TableBody>
             </Table>
         </div>
+        </template>
     </AppLayout>
 </template>

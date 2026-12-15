@@ -419,6 +419,7 @@ class TeamRecapController extends Controller
             'year' => ['nullable', 'integer', 'between:2000,2100'],
             'month' => ['nullable', 'integer', 'between:1,12'],
             'quarter' => ['nullable', 'integer', 'between:1,4'],
+            'tampil' => ['nullable', 'in:ringkasan,hasil'],
         ]);
 
         // The head reviews the office once a month: weekly and quarterly belong to the PJ and admins.
@@ -458,6 +459,11 @@ class TeamRecapController extends Controller
                 'members_complete' => $activeMembers?->where('status', 'complete')->count(),
                 'leader' => $team->leader?->display_name ?? $team->leader?->name,
                 'projects' => $this->overviewProjects($team, $year, $bySegment),
+                // "Hasil rapat": only what the PJ wrote, for the meeting sheet of every team (week and month).
+                'segments' => $type === 'quarter' ? [] : collect($segments)
+                    ->map(fn (array $segment) => [...$segment, 'rows' => array_values(array_filter($segment['rows'], self::written(...)))])
+                    ->filter(fn (array $segment) => $segment['rows'] !== [])
+                    ->values()->all(),
             ];
         })->values();
 
@@ -470,6 +476,7 @@ class TeamRecapController extends Controller
             'weekStart' => $weekStart,
             'weekEnd' => Carbon::parse($weekStart)->endOfWeek(Carbon::SUNDAY)->toDateString(),
             'teams' => $teams,
+            'view' => $type !== 'quarter' && ($validated['tampil'] ?? null) === 'hasil' ? 'hasil' : 'ringkasan',
             'attention' => app(BuildAttentionItemsAction::class)->execute($this->teamsFor($request)),
         ]);
     }

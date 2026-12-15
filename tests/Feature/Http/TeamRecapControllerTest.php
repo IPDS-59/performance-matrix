@@ -716,6 +716,28 @@ it('averages only the paraphrased RK in Review Bersama once the team has any, li
         });
 });
 
+it('gives Hasil rapat only the RK the PJ wrote for every team, and remembers the tab', function () {
+    [, $me, $team] = pjOfTeam();
+    $written = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK dirapatkan']);
+    $open = PerformancePlan::factory()->create(['project_id' => null, 'team_id' => $team->id, 'description' => 'RK belum dirapatkan']);
+    RkRecap::create(['team_id' => $team->id, 'performance_plan_id' => $written->id, 'period_type' => 'month', 'period_start' => '2026-10-01', 'paraphrase' => 'Hasil bulan', 'target' => 10, 'capaian' => 9]);
+    recapItem($team, $me, $open, ['target' => 4, 'capaian' => 0]);
+    [, , $quiet] = memberOfTeam();
+
+    $this->actingAs(adminUser())->get(route('team-recap.overview', ['period_type' => 'month', 'year' => 2026, 'month' => 10, 'tampil' => 'hasil']))
+        ->assertInertia(function ($page) use ($team, $quiet) {
+            $teams = collect($page->toArray()['props']['teams'])->keyBy('id');
+            $rows = collect($teams[$team->id]['segments'])->flatMap(fn ($s) => $s['rows']);
+            expect($page->toArray()['props']['view'])->toBe('hasil')
+                ->and($rows->pluck('rk_description')->all())->toBe(['RK dirapatkan'])
+                ->and($teams[$quiet->id]['segments'])->toBe([]);
+        });
+
+    // The quarter has no Hasil rapat: the tab falls back to the table of teams.
+    $this->actingAs(adminUser())->get(route('team-recap.overview', ['period_type' => 'quarter', 'tampil' => 'hasil']))
+        ->assertInertia(fn ($page) => $page->where('view', 'ringkasan'));
+});
+
 it('keeps Review Bersama monthly for the head, while the PJ and admins still choose the period', function () {
     $this->actingAs(headUser())->get(route('team-recap.overview', ['period_type' => 'week']))
         ->assertInertia(fn ($page) => $page->where('periodType', 'month')->where('monthlyOnly', true));

@@ -98,6 +98,20 @@ describe('buildRecapSheet', () => {
         expect(rowRecaps?.map(r => r && [r.row.performance_plan_id, r.project])).toEqual([null, [988, 'PES SE2026'], [988, 'PES SE2026'], [346, 'PES SE2026']]);
     });
 
+    it('names the team of every row and says why a team has no rows', () => {
+        const { rows, rowRecaps } = buildRecapSheet({
+            period_type: 'month',
+            week_start: null,
+            teams: [
+                { team_name: 'MTI', segments: [{ project_id: 1, project_name: 'PES', rows: [row({ pj_uraian: 'Monitoring' })] }], evidences: {} },
+                { team_name: 'Umum', segments: [], evidences: {}, empty_text: 'PJ belum menulis hasil rapat periode ini.' },
+            ],
+        });
+
+        expect(rowRecaps?.[1]?.team).toBe('MTI');
+        expect(rows[2].slice(1, 6)).toEqual(['Umum', null, null, null, 'PJ belum menulis hasil rapat periode ini.']);
+    });
+
     it('adds the FRA follow-up columns for a quarterly export', () => {
         const { rows } = buildRecapSheet({
             period_type: 'quarter',

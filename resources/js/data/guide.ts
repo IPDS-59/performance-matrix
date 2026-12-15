@@ -330,7 +330,7 @@ const PAGE_TOUR_STEP: GuideStep = {
 
 export const GUIDE_OVERVIEW = [
     { who: 'Anggota', what: 'Merencanakan kegiatan dan mengisi capaian mingguan di Rekap Mingguan.' },
-    { who: 'PJ / Ketua Tim', what: 'Meninjau rekap tim, mengisi solusi dan rencana tindak lanjut, menambah bukti rapat, lalu mengunci rekap sebelum rapat. Mencatat kendala tiap RK di rekap bulanan untuk analisis triwulan.' },
+    { who: 'PJ / Ketua Tim', what: 'Meninjau rekap tim, mengisi solusi dan rencana tindak lanjut, menambah bukti rapat, dan mengunci rekap triwulan setelah final. Mencatat kendala tiap RK di rekap bulanan untuk analisis triwulan.' },
     { who: 'Pimpinan', what: 'Membaca rekap semua tim di Review Bersama dan mengunduh Excel untuk rapat.' },
 ];
 
@@ -425,7 +425,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                     'Selesai mengerjakan? Tekan "Tandai selesai". Uraian capaian wajib minimal 10 karakter saat ini. Kinetik mengirim progres 100%, uraian capaian dan tautan bukti ke kipApp. Tombol "Simpan realisasi" menyimpan di Kinetik, dan untuk kegiatan yang sudah ada di kipApp dan belum dikirim ke atasan ikut memperbarui kipApp (progres, uraian, bukti dukung). Kegiatan yang belum ada di kipApp langsung dikirim begitu simpanan membuatnya lengkap (progres 100, uraian, bukti dukung, dan capaian bila ada target), tanpa menunggu pengiriman tiap jam. Kegiatan yang gagal dikirim karena login kipApp kedaluwarsa dicoba lagi setelah pemiliknya masuk kembali. Pesan sesudah menyimpan menyebut hasilnya: kipApp ikut diperbarui, atau tersimpan di Kinetik saja beserta alasannya. Uraian dan bukti dukung yang diketik langsung di kipApp mengisi Kinetik saat sinkron bila di Kinetik masih kosong.',
                     'Kegiatan yang sudah ada di kipApp dan belum dikirim ke atasan bisa diubah, atau dihapus lewat tombol "Hapus kegiatan" di detail. Kinetik menghapusnya juga di kipApp, setelah bertanya dulu. Kegiatan yang sudah dikirim ke atasan tidak bisa dihapus: tekan "Batalkan kirim" dulu, lalu hapus. Jika SKP triwulan sudah dikirim untuk dinilai, kegiatan terkunci dan alasannya tampil di detail.',
                     'RK dan projek bisa diganti selama kegiatan belum dikirim ke atasan, sama seperti form ubah di kipApp sendiri: buka kegiatannya, tekan "Ganti RK", lalu pilih RK lain. Untuk kegiatan yang sudah ada di kipApp, RK baru harus termasuk RK Anda di SKP triwulan itu. Bila tidak, Kinetik menolak dan tidak mengubah apa pun. Kegiatan yang sudah dikirim ke atasan tidak bisa berganti RK: tekan "Batalkan kirim" dulu.',
-                    'Kirim ke atasan tidak ada di Rekap Mingguan. Pengiriman dilakukan sekali per triwulan di menu Individu → Kirim ke Atasan, supaya orang tidak mengirim sebelum lengkap. Di Rekap Mingguan, centang beberapa kegiatan lalu pilih "Aksi kegiatan terpilih" → "Kirim ke kipApp" untuk mengirim kegiatan yang sudah lengkap ke kipApp.',
+                    'Kirim ke atasan tidak ada di Rekap Mingguan. Pengiriman dilakukan sekali per triwulan di menu Individu → Kirim ke Atasan, supaya orang tidak mengirim sebelum lengkap. Selama admin mematikan fitur "Kirim kegiatan ke atasan", menu itu tidak tampil dan kirim ke atasan dilakukan langsung di kipApp. Di Rekap Mingguan, centang beberapa kegiatan lalu pilih "Aksi kegiatan terpilih" → "Kirim ke kipApp" untuk mengirim kegiatan yang sudah lengkap ke kipApp.',
                     'Jika progres diubah langsung di kipApp, Kinetik mengikuti kipApp pada sinkronisasi berikutnya.',
                 ],
                 tip: 'Jika kata sandi SSO Anda ditolak BPS, Kinetik berhenti mengakses kipApp atas nama Anda dan meminta Anda memasukkannya lagi saat masuk. Kinetik tidak mencoba ulang dengan kata sandi yang sama.',
@@ -663,7 +663,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 where: 'Menu Tim → Review Bersama',
                 route: 'team-recap.overview',
                 body: [
-                    'PJ juga punya Review Bersama, dengan tampilan yang sama seperti pimpinan, untuk semua tim (hanya baca). Pilih Mingguan, Bulanan, atau Triwulanan, lalu baca capaian, dan baris yang sudah ditulis parafrasenya. Tombol "Unduh Excel semua tim" memuat semua tim dan kolom Permasalahan.',
+                    'PJ juga punya Review Bersama, dengan tampilan yang sama seperti pimpinan, untuk semua tim (hanya baca). Pilih Mingguan, Bulanan, atau Triwulanan, lalu baca capaian, dan baris yang sudah ditulis parafrasenya. Tombol "Unduh Excel semua tim" memuat semua tim dan kolom Permasalahan. Tab "Hasil rapat" menampilkan isi Tabel Rapat semua tim di layar dalam satu lembar.',
                     'Klik judul kolom Capaian untuk mengurutkan. Ringkasan Rapat di Beranda Anda menunjukkan rekap mingguan dan bulanan tim Anda sudah lengkap, sebagian, atau belum, dan berapa bukti rapat yang sudah dilampirkan.',
                     'Kepatuhan Rencana menampilkan ringkasan dulu (siapa yang belum membuat rencana minggu ini), lalu tabel lengkap bila Anda membukanya.',
                 ],
@@ -764,6 +764,15 @@ export const GUIDE_FLOWS: GuideFlow[] = [
             {
                 title: 'Buka rekap sebuah tim',
                 body: ['Klik nama tim atau tanda panah untuk membaca rekap lengkap tim itu pada periode yang sama.'],
+            },
+            {
+                title: 'Baca hasil rapat semua tim',
+                body: [
+                    'Di atas tabel ada dua tab: "Ringkasan tim" (tabel per tim di atas) dan "Hasil rapat". Tab "Hasil rapat" ada untuk mingguan dan bulanan.',
+                    '"Hasil rapat" menampilkan isi Tabel Rapat semua tim dalam satu lembar, tanpa memilih tim: Tim PJK, Rencana Kinerja, Uraian, Target, Realisasi, Capaian, dan Permasalahan. Hanya RK yang sudah ditulis PJ yang tampil. Tim yang PJ-nya belum menulis tetap tercantum dengan keterangan "PJ belum menulis hasil rapat periode ini".',
+                    'Klik judul kolom Capaian untuk mengurutkan seluruh tim dari capaian tertinggi, klik lagi untuk yang terendah, dan sekali lagi untuk kembali ke urutan tim. Klik baris untuk membuka semua isi RK itu, termasuk solusi dan rencana tindak lanjut pada bulanan.',
+                    'Tab yang dipilih ikut tersimpan di alamat halaman, jadi pindah bulan atau memuat ulang halaman tetap membuka tab yang sama.',
+                ],
             },
             {
                 title: 'Unduh Excel semua tim',

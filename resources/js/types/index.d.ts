@@ -351,6 +351,8 @@ export interface OverviewTeam {
     /** Team PJ (ketua tim). */
     leader: string | null;
     projects: OverviewProject[];
+    /** Week and month: the RK the PJ wrote about, for "Hasil rapat". */
+    segments: RecapSegment[];
 }
 
 /** One project inside an overview team row. `id` null = rows without a Projek. */
@@ -385,6 +387,8 @@ export interface RecapLockState {
 /** One team in the office-wide export (GET team-recap.export). */
 export interface RecapExportTeam {
     team_name: string;
+    /** The text of a team without rows; "Tidak ada kegiatan" when not given. */
+    empty_text?: string;
     segments: RecapSegment[];
     /** Weekly only: evidence URLs keyed by type. */
     evidences: Partial<Record<TeamRecapEvidence['type'], string[]>>;
