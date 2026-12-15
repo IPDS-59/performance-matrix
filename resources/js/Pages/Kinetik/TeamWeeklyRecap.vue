@@ -67,6 +67,11 @@ const openWeek = (w: number | string) => go({ week: w });
 const toMonths = () => go({ year: props.year });
 const toWeeks = () => go({ year: props.year, month: props.month ?? undefined });
 const shiftYear = (delta: number) => go({ year: props.year + delta });
+// The previous or next month's weeks, without going back to the list of months.
+const shiftMonth = (delta: number) => {
+    const index = props.year * 12 + (props.month ?? 1) - 1 + delta;
+    go({ year: Math.floor(index / 12), month: (index % 12) + 1 });
+};
 
 // The head (not the PJ of this team) reads only the RKs the PJ has written about, like a member.
 const headOnly = computed(() => usePage().props.auth.user.role === 'head' && !props.canManage);
@@ -109,7 +114,11 @@ const teamName = computed(() => props.teams.find(t => t.id === props.selectedTea
                     </template>
                     <template v-else>
                         <Button variant="ghost" size="sm" @click="toMonths"><ChevronLeft class="mr-1 h-4 w-4" aria-hidden="true" /> Semua bulan {{ year }}</Button>
-                        <h2 class="text-lg font-semibold">{{ monthName }}</h2>
+                        <div class="flex items-center rounded-md border">
+                            <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Bulan sebelumnya" @click="shiftMonth(-1)"><ChevronLeft class="h-4 w-4" /></Button>
+                            <h2 class="px-2 text-lg font-semibold tabular-nums">{{ monthName }}</h2>
+                            <Button variant="ghost" size="icon" class="h-9 w-9" aria-label="Bulan berikutnya" @click="shiftMonth(1)"><ChevronRight class="h-4 w-4" /></Button>
+                        </div>
                     </template>
                 </div>
                 <RecapPeriodTable v-if="selectedTeamId && view === 'months'" :rows="periods" period-label="Bulan" @open="openMonth" />
