@@ -6,7 +6,7 @@ const props = defineProps<{ current: 'weekly' | 'monthly' | 'quarterly'; teamId:
 const tabs = [
     { key: 'weekly', label: 'Mingguan', name: 'team-recap.weekly' },
     { key: 'monthly', label: 'Bulanan', name: 'team-recap.monthly' },
-    { key: 'quarterly', label: 'Triwulanan (FRA)', name: 'team-recap.quarterly' },
+    { key: 'quarterly', label: 'Triwulanan', name: 'team-recap.quarterly' },
 ] as const;
 </script>
 
