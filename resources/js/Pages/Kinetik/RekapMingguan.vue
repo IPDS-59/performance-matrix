@@ -97,7 +97,7 @@ const shiftWeek = (delta: number) => { if (props.weekStart) go(shiftIsoDate(prop
                     </Button>
                 </template>
             </div>
-            <RecapPeriodTable :rows="periods" :period-label="view === 'months' ? 'Bulan' : 'Minggu'" written-label="Capaian terisi" locked-label="Terkirim ke atasan" done-status="Terkirim" @open="(k) => (view === 'months' ? openMonth(k) : go(String(k)))" />
+            <RecapPeriodTable :rows="periods" :period-label="view === 'months' ? 'Bulan' : 'Minggu'" written-label="Capaian terisi" :locked-label="canSendToAtasan ? 'Terkirim ke atasan' : ''" :done-status="canSendToAtasan ? 'Terkirim' : 'Capaian lengkap'" @open="(k) => (view === 'months' ? openMonth(k) : go(String(k)))" />
         </template>
 
         <template v-else>

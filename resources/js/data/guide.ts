@@ -358,7 +358,7 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 where: 'Menu Individu → Rekap Mingguan',
                 route: 'weekly.index',
                 body: [
-                    'Halaman ini dibuka dengan daftar bulan. Tiap baris menunjukkan jumlah kegiatan, berapa yang capaiannya sudah terisi, dan berapa yang sudah terkirim ke atasan. Pilih satu bulan untuk melihat minggu-minggunya, lalu pilih satu minggu. Baris dengan label "Sekarang" adalah bulan atau minggu berjalan. Tombol "Semua bulan" dan "Minggu di …" membawa Anda kembali satu langkah. Di halaman satu minggu, tombol ‹ dan › di samping tanggal membuka minggu sebelumnya atau sesudahnya tanpa kembali ke daftar.',
+                    'Halaman ini dibuka dengan daftar bulan. Tiap baris menunjukkan jumlah kegiatan dan berapa yang capaiannya sudah terisi. Pilih satu bulan untuk melihat minggu-minggunya, lalu pilih satu minggu. Baris dengan label "Sekarang" adalah bulan atau minggu berjalan. Tombol "Semua bulan" dan "Minggu di …" membawa Anda kembali satu langkah. Di halaman satu minggu, tombol ‹ dan › di samping tanggal membuka minggu sebelumnya atau sesudahnya tanpa kembali ke daftar.',
                     'Di dalam sebuah minggu ada dua tabel dan hanya kegiatan Anda sendiri: "Realisasi minggu lalu" dan "Rencana minggu ini". Tampilannya meniru kipApp: No, Tanggal, Rencana Kinerja, Kegiatan, Progress, Capaian, Bukti Dukung, Capaian SKP, Dikirim. Tombol "Aksi" di tiap baris berisi Isi realisasi, Ubah, Perpanjang ke minggu depan (kegiatan berjalan seminggu lebih lama, tetap satu kegiatan, tanpa disalin), Salin kegiatan, dan Hapus atau Batalkan. Kegiatan yang berjalan beberapa minggu tampil di tiap minggunya bertanda "Lanjutan", dan realisasinya dicatat per minggu.',
                     'Jika PJ mengisi fokus untuk Anda, fokus itu tampil di atas tabel.',
                     'Tekan "Sinkronkan data saya" untuk menarik RK dan kegiatan Anda dari kipApp. Sinkronisasi pertama berjalan otomatis setelah Anda menghubungkan akun SSO. Jika daftar RK kosong, tekan tombol ini. RK diambil dari SKP Tahunan dan SKP triwulan (Periodik) Anda. RK yang Anda tambahkan di SKP Periodik setelah SKP Tahunan ditetapkan juga ikut muncul.',
@@ -1051,12 +1051,12 @@ export const GUIDE_STATUS: GuideStatusFlow[] = [
         id: 'daftar-saya',
         title: 'Daftar bulan dan minggu Anda',
         where: 'Anggota · Rekap Mingguan, daftar bulan dan daftar minggu',
-        intro: 'Tiap baris adalah satu bulan atau satu minggu. Statusnya dihitung dari kegiatan Anda pada periode itu: berapa yang capaiannya sudah terisi dan berapa yang sudah terkirim ke atasan.',
+        intro: 'Tiap baris adalah satu bulan atau satu minggu. Statusnya dihitung dari kegiatan Anda pada periode itu: berapa yang capaiannya sudah terisi. Selama fitur Kirim ke atasan dimatikan, kolom Terkirim ke atasan tidak tampil.',
         stages: [
             { label: 'Belum ada kegiatan', tone: 'gray', meaning: 'Anda belum punya kegiatan pada periode itu.', next: 'Tekan "Tambah" bila ada yang perlu dicatat atau direncanakan.' },
             { label: 'Belum ditulis', tone: 'amber', meaning: 'Ada kegiatan, tetapi belum ada satu pun capaian yang terisi.', next: 'Buka kegiatan, isi form Realisasi.' },
-            { label: 'Sedang ditulis', tone: 'blue', meaning: 'Sebagian kegiatan sudah ada capaiannya, dan belum semuanya terkirim ke atasan.', next: 'Lengkapi capaian kegiatan yang tersisa, lalu kirim ke atasan.' },
-            { label: 'Terkirim ke atasan', tone: 'emerald', meaning: 'Semua kegiatan yang capaiannya terisi sudah terkirim ke atasan.', next: 'Selesai untuk periode itu.' },
+            { label: 'Sedang ditulis', tone: 'blue', meaning: 'Sebagian kegiatan sudah ada capaiannya.', next: 'Lengkapi capaian kegiatan yang tersisa.' },
+            { label: 'Capaian lengkap', tone: 'emerald', meaning: 'Semua kegiatan pada periode itu sudah ada capaiannya. Bila fitur Kirim ke atasan menyala, status ini menjadi Terkirim setelah kegiatannya dikirim.', next: 'Selesai untuk periode itu.' },
         ],
     },
     {
