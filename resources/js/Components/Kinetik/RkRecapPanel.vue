@@ -37,16 +37,27 @@ const isHead = !(props.canEdit || role === 'admin');
 // Several paraphrase entries per RK, each with its own target, satuan and capaian (asked 2026-12-01).
 interface EntryForm { paraphrase: string; target: string | number; target_unit: string; capaian: string | number }
 const blankEntry = (): EntryForm => ({ paraphrase: '', target: '', target_unit: props.panel.default_unit ?? '', capaian: '' });
-const form = useForm({ entries: [] as EntryForm[] });
+// Month only: the RK's kendala, the Rapat Bulanan sheet's permasalahan, solusi, RTL and deadline (was the "Kendala Bulanan" page).
+interface IssueForm { issue: string; solution: string; follow_up: string; deadline: string }
+const isMonth = props.periodType === 'month';
+const form = useForm({ entries: [] as EntryForm[], issues: [] as IssueForm[] });
 // The entry "Sisipkan" writes into.
 const active = ref(0);
-watch(() => [props.panel.performance_plan_id, props.panel.recaps] as const, () => {
+watch(() => [props.panel.performance_plan_id, props.panel.recaps, props.panel.issues] as const, () => {
     form.clearErrors();
     form.entries = props.panel.recaps.length
         ? props.panel.recaps.map(r => ({ paraphrase: r.paraphrase ?? '', target: r.target ?? '', target_unit: r.target_unit ?? props.panel.default_unit ?? '', capaian: r.capaian ?? '' }))
         : [blankEntry()];
+    form.issues = (props.panel.issues ?? []).map(i => ({ issue: i.issue, solution: i.solution ?? '', follow_up: i.follow_up ?? '', deadline: i.deadline ?? '' }));
     active.value = 0;
 }, { immediate: true });
+
+const addIssue = () => form.issues.push({ issue: '', solution: '', follow_up: '', deadline: '' });
+const removeIssue = (i: number) => form.issues.splice(i, 1);
+const issueError = (i: number) => {
+    const errors = form.errors as Record<string, string | undefined>;
+    return errors[`issues.${i}.issue`] || errors[`issues.${i}.solution`] || errors[`issues.${i}.follow_up`] || errors[`issues.${i}.deadline`];
+};
 
 function addEntry() {
     form.entries.push(blankEntry());
@@ -101,7 +112,7 @@ function insert(line: string) {
 const key = () => ({ team_id: props.teamId, performance_plan_id: props.panel.performance_plan_id, period_type: props.periodType, period_start: props.periodStart });
 
 function save() {
-    form.transform((data: { entries: EntryForm[] }) => ({
+    form.transform((data: { entries: EntryForm[]; issues: IssueForm[] }) => ({
         ...key(),
         entries: data.entries.map(e => ({
             paraphrase: e.paraphrase || null,
@@ -109,6 +120,7 @@ function save() {
             target_unit: e.target_unit || null,
             capaian: e.capaian === '' ? null : e.capaian,
         })),
+        ...(isMonth ? { issues: data.issues.map(i => ({ issue: i.issue || null, solution: i.solution || null, follow_up: i.follow_up || null, deadline: i.deadline || null })) } : {}),
     })).post(route('team-recap.rk.store'), { preserveScroll: true, onSuccess: () => (dialogOpen.value = false) });
 }
 
@@ -159,6 +171,19 @@ const pct = (n: number | null) => (n === null ? '–' : `${String(n).replace('.'
             </table>
         </div>
 
+        <!-- Month: the kendala of the RK -->
+        <div v-if="isMonth && !isHead" class="space-y-1 border-b px-4 py-3 text-sm">
+            <span class="text-xs font-semibold uppercase tracking-wide text-gray-600">Kendala bulan ini<template v-if="panel.issues.length"> · {{ panel.issues.length }}</template></span>
+            <p v-if="!panel.issues.length" class="text-gray-600">Tidak ada kendala.</p>
+            <ol v-else class="list-decimal space-y-1 pl-5">
+                <li v-for="(i, n) in panel.issues" :key="n">
+                    {{ i.issue }}<span v-if="i.deadline" class="text-gray-600"> · deadline {{ formatDate(i.deadline) }}</span>
+                    <p v-if="i.solution" class="text-gray-600">Solusi: {{ i.solution }}</p>
+                    <p v-if="i.follow_up" class="text-gray-600">Tindak lanjut: {{ i.follow_up }}</p>
+                </li>
+            </ol>
+        </div>
+
         <!-- Members: short table, click for the full lines -->
         <div v-if="panel.entries.length > PREVIEW" class="relative border-b px-4 py-2">
             <Search class="pointer-events-none absolute left-7 top-4 h-4 w-4 text-gray-500" aria-hidden="true" />
@@ -189,7 +214,7 @@ const pct = (n: number | null) => (n === null ? '–' : `${String(n).replace('.'
         <Dialog :open="dialogOpen" @update:open="(v: boolean) => { dialogOpen = v; if (!v) person = null; }">
             <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
                 <DialogHeader>
-                    <DialogTitle>Parafrase: {{ panel.rk_description }}</DialogTitle>
+                    <DialogTitle>{{ isMonth ? 'Parafrase dan kendala' : 'Parafrase' }}: {{ panel.rk_description }}</DialogTitle>
                     <DialogDescription>Baca kontribusi anggota di kiri, lalu tulis parafrase di kanan. Tidak ada isi otomatis.</DialogDescription>
                 </DialogHeader>
                 <div class="grid overflow-hidden rounded-lg border lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
@@ -274,6 +299,28 @@ const pct = (n: number | null) => (n === null ? '–' : `${String(n).replace('.'
                             <InputError :message="entryError(i)" />
                         </fieldset>
                         <Button v-if="editable" type="button" variant="outline" size="sm" class="border-dashed" @click="addEntry">+ Tambah parafrase</Button>
+
+                        <!-- Month: kendala of the RK, for the Rapat Bulanan sheet and the quarter's analysis -->
+                        <div v-if="isMonth" class="space-y-2 border-t pt-3">
+                            <span class="text-xs font-semibold uppercase tracking-wide text-gray-600">Kendala bulan ini · {{ form.issues.length }}</span>
+                            <p v-if="!form.issues.length" class="text-sm text-gray-600">Tidak ada kendala. Kosongkan bila RK ini lancar.</p>
+                            <fieldset v-for="(issue, i) in form.issues" :key="i" class="space-y-2 rounded-lg border border-gray-200 p-3">
+                                <legend class="sr-only">Kendala {{ i + 1 }}</legend>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-semibold text-gray-800">Kendala {{ i + 1 }}</span>
+                                    <Button v-if="editable" type="button" variant="ghost" size="sm" class="h-8 text-red-700" :aria-label="`Hapus kendala ${i + 1}`" @click="removeIssue(i)">Hapus</Button>
+                                </div>
+                                <div class="space-y-1"><Label :for="`rk-k-${i}`" class="text-xs">Permasalahan</Label><Textarea :id="`rk-k-${i}`" v-model="issue.issue" :rows="2" :disabled="!editable" /></div>
+                                <div class="grid gap-2 sm:grid-cols-2">
+                                    <div class="space-y-1"><Label :for="`rk-s-${i}`" class="text-xs">Solusi</Label><Textarea :id="`rk-s-${i}`" v-model="issue.solution" :rows="2" :disabled="!editable" /></div>
+                                    <div class="space-y-1"><Label :for="`rk-r-${i}`" class="text-xs">Rencana tindak lanjut</Label><Textarea :id="`rk-r-${i}`" v-model="issue.follow_up" :rows="2" :disabled="!editable" /></div>
+                                </div>
+                                <div class="max-w-48 space-y-1"><Label :for="`rk-d-${i}`" class="text-xs">Deadline</Label><Input :id="`rk-d-${i}`" v-model="issue.deadline" type="date" :disabled="!editable" /></div>
+                                <InputError :message="issueError(i)" />
+                            </fieldset>
+                            <Button v-if="editable" type="button" variant="outline" size="sm" class="border-dashed" @click="addIssue">+ Tambah kendala</Button>
+                        </div>
+
                         <div class="flex flex-wrap items-center gap-2">
                             <Button type="submit" :disabled="!editable || form.processing">Simpan</Button>
                             <span class="ml-auto text-sm text-gray-600">{{ canEdit ? '' : 'Hanya PJ atau PIC RK yang dapat mengubah' }}</span>

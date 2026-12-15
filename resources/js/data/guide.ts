@@ -330,7 +330,7 @@ const PAGE_TOUR_STEP: GuideStep = {
 
 export const GUIDE_OVERVIEW = [
     { who: 'Anggota', what: 'Merencanakan kegiatan dan mengisi capaian mingguan di Rekap Mingguan.' },
-    { who: 'PJ / Ketua Tim', what: 'Meninjau rekap tim, mengisi solusi dan rencana tindak lanjut, menambah bukti rapat, lalu mengunci rekap sebelum rapat. Mencatat kendala bulanan untuk analisis triwulan.' },
+    { who: 'PJ / Ketua Tim', what: 'Meninjau rekap tim, mengisi solusi dan rencana tindak lanjut, menambah bukti rapat, lalu mengunci rekap sebelum rapat. Mencatat kendala tiap RK di rekap bulanan untuk analisis triwulan.' },
     { who: 'Pimpinan', what: 'Membaca rekap semua tim di Review Bersama dan mengunduh Excel untuk rapat.' },
 ];
 
@@ -583,9 +583,9 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 where: 'Menu Tim → Rekap Tim → Bulanan atau Triwulanan (FRA)',
                 route: 'team-recap.monthly',
                 body: [
-                    'Halaman bulanan dibuka dengan daftar Januari sampai Desember. Pilih satu bulan untuk membuka rekapnya; tombol "Semua bulan" membawa Anda kembali ke daftar, dan tombol ‹ dan › di samping nama bulan membuka bulan sebelumnya atau sesudahnya tanpa kembali ke daftar. Rekap sebuah bulan memakai kartu dan popup yang sama dengan mingguan, per RK. Tab "Tabel Rapat Bulanan" menampilkan parafrase bulan itu dalam tabel ringkas yang sama dengan mingguan; popup tiap RK dan "Unduh Excel" memuat semua kolom Excel Rapat Bulanan. Awalnya hanya RK yang sudah diparafrase yang tampil. Kolom Deadline, Permasalahan, Solusi, dan Rencana Tindak Lanjut diisi dari Kendala Bulanan yang dikaitkan ke RK; permasalahan yang ditulis anggota di kegiatannya menyusul di bawahnya. Parafrase mingguan bulan itu tampil di popup sebagai bahan, lengkap dengan tombol "Sisipkan".',
+                    'Halaman bulanan dibuka dengan daftar Januari sampai Desember. Pilih satu bulan untuk membuka rekapnya; tombol "Semua bulan" membawa Anda kembali ke daftar, dan tombol ‹ dan › di samping nama bulan membuka bulan sebelumnya atau sesudahnya tanpa kembali ke daftar. Rekap sebuah bulan memakai kartu dan popup yang sama dengan mingguan, per RK. Tab "Tabel Rapat Bulanan" menampilkan parafrase bulan itu dalam tabel ringkas yang sama dengan mingguan; popup tiap RK dan "Unduh Excel" memuat semua kolom Excel Rapat Bulanan. Awalnya hanya RK yang sudah diparafrase yang tampil. Kendala RK ditulis PJ di popup yang sama dengan parafrase, di bagian "Kendala bulan ini": tekan "+ Tambah kendala", lalu isi permasalahan, solusi, rencana tindak lanjut, dan deadline. Satu RK boleh punya beberapa kendala; kosongkan bila RK lancar. Isian ini mengisi kolom Deadline, Permasalahan, Solusi, dan Rencana Tindak Lanjut; permasalahan yang ditulis anggota di kegiatannya menyusul di bawahnya. Parafrase mingguan bulan itu tampil di popup sebagai bahan, lengkap dengan tombol "Sisipkan".',
                     'Halaman triwulanan (FRA) dibuka dengan empat triwulan dalam setahun. Pilih satu untuk membuka rekapnya; tombol ‹ dan › di samping nama triwulan membuka triwulan sebelumnya atau sesudahnya. Di dalamnya ada satu baris per RK dengan target dan capaian dari rekap bulanan. Persen triwulan sebuah RK adalah rata-rata persen semua entri parafrase PJ di bulan-bulan triwulan itu. Bila PJ belum mengisi angka, dipakai rata-rata persen tiap kegiatan anggota.',
-                    'Buka panel sebuah baris untuk menulis uraian, permasalahan, solusi dan RTL. Isi juga link bukti tindak lanjut, PIC dan batas waktu.',
+                    'Buka panel sebuah baris untuk menulis uraian, permasalahan, solusi dan RTL. Selama PJ belum menulisnya, kolom kendala, solusi, dan RTL terisi dari kendala RK di ketiga bulannya, satu baris per bulan ("Okt: …", "Nov: …"), dan batas waktu dari deadline terakhir. Rapikan lalu simpan; kolom yang dikosongkan kembali ke isi dari bulan. Isi juga link bukti tindak lanjut dan PIC.',
                     'Konfirmasi setiap baris. "Konfirmasi semua capaian 100%" mengonfirmasi semua baris yang sudah 100% sekaligus. Kunci triwulan setelah rapat selesai; tombolnya ada di bagian atas halaman.',
                 ],
                 tip: 'Parafrase, konfirmasi, bukti dan kunci triwulan hanya oleh PJ.',
@@ -609,19 +609,6 @@ export const GUIDE_FLOWS: GuideFlow[] = [
                 ],
                 shot: SHOTS.fraBulanan,
                 tip: 'Tombol Analisis tidak muncul pada indikator tertentu? Minta admin menetapkan tim Anda sebagai pemilik indikator itu.',
-            },
-            {
-                title: 'Catat kendala bulanan untuk triwulan',
-                where: 'Menu Tim → Kendala Bulanan',
-                route: 'team-issues.index',
-                body: [
-                    'Halaman ini mengumpulkan masalah tim bulan demi bulan, supaya analisis triwulan tidak disusun dari ingatan. Ini bukan progres per IKU: tidak ada angka X, Y, atau target di sini.',
-                    'Pilih tim, tahun, dan triwulan (TW 1 sampai TW 4). Tabel memuat kendala di tiga bulan triwulan itu, dengan kolom yang sama seperti Excel triwulanan: kendala, solusi yang sudah dilakukan, rencana tindak lanjut, PIC, batas waktu, status, dan link bukti dukung.',
-                    'Hanya PJ tim yang mengisi. Tekan "Tambah kendala", pilih bulan, tulis kendalanya, lalu simpan. Ubah statusnya (Terbuka, Dalam proses, Selesai) saat kendala ditangani. Anggota tim, pimpinan, dan admin membaca saja.',
-                    'Kendala boleh dikaitkan ke satu RK tim lewat pilihan "RK (opsional)". Kendala yang dikaitkan tampil di baris RK itu pada Tabel Rapat Bulanan dan Unduh Excel bulanan: kolom Deadline, Permasalahan, Solusi, dan Rencana Tindak Lanjut. Kendala tanpa RK tetap tercatat sebagai kendala tim.',
-                    'Menjelang akhir triwulan, tekan "Salin untuk Excel", lalu tempel di Excel triwulanan.',
-                ],
-                tip: 'Masalah yang sama di beberapa bulan cukup ditulis sekali, di bulan ia muncul pertama. Perbarui statusnya, jangan buat catatan baru.',
             },
             {
                 title: 'Lihat progres pekerjaan per IKU',

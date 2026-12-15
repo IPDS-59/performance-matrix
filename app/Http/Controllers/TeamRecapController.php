@@ -697,12 +697,22 @@ class TeamRecapController extends Controller
             'target' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'target_unit' => ['nullable', 'string', 'max:100'],
             'capaian' => ['nullable', 'numeric', 'min:0', 'max:9999999999', new CapaianWithinTarget],
-        ]);
+            // The month's kendala of the RK. A solusi, RTL or deadline needs its permasalahan.
+            'issues' => ['sometimes', 'array', 'max:20', 'prohibited_unless:period_type,month'],
+            'issues.*.issue' => ['nullable', 'string', 'max:2000', 'required_with:issues.*.solution,issues.*.follow_up,issues.*.deadline'],
+            'issues.*.solution' => ['nullable', 'string', 'max:2000'],
+            'issues.*.follow_up' => ['nullable', 'string', 'max:2000'],
+            'issues.*.deadline' => ['nullable', 'date'],
+        ], ['issues.*.issue.required_with' => 'Isi permasalahannya dulu.']);
         $entries = array_key_exists('entries', $data)
             ? array_values($data['entries'])
             : [array_intersect_key($data, array_flip(['paraphrase', 'target', 'target_unit', 'capaian']))];
 
         $action->save($request->user()->employee, $data, $entries);
+        // A page still on the previous release sends no kendala: those stay as they are.
+        if (array_key_exists('issues', $data)) {
+            $action->saveIssues($request->user()->employee, $data, array_values($data['issues']));
+        }
 
         return back()->with('success', 'Rekap RK disimpan.');
     }
@@ -712,9 +722,10 @@ class TeamRecapController extends Controller
      * actor being the PJ or the RK's PIC.
      *
      * @param  array<string, mixed>  $rules
+     * @param  array<string, string>  $messages
      * @return array<string, mixed>
      */
-    private function validatedRk(Request $request, array $rules = []): array
+    private function validatedRk(Request $request, array $rules = [], array $messages = []): array
     {
         $employee = $request->user()->employee;
         abort_if($employee === null, 403, 'Akun tidak terhubung ke data pegawai.');
@@ -725,7 +736,7 @@ class TeamRecapController extends Controller
             'period_type' => ['required', 'in:week,month'],
             'period_start' => ['required', 'date'],
             ...$rules,
-        ]);
+        ], $messages);
 
         $plan = PerformancePlan::with('project')->findOrFail($data['performance_plan_id']);
         abort_unless(($plan->project?->team_id ?? $plan->team_id) === (int) $data['team_id'], 422, 'RK ini bukan milik tim yang dipilih.');
