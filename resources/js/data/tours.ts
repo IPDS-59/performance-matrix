@@ -16,12 +16,12 @@ export interface Tour {
 export const TOURS: Record<string, Tour> = {
     'weekly.index': {
         steps: [
-            { element: 'div:has(> [aria-label="Tahun sebelumnya"])', title: 'Pilih tahun', description: 'Daftar di bawahnya menunjukkan tiap bulan: jumlah kegiatan, yang sudah ada capaiannya, dan yang sudah dikirim ke atasan.' },
+            { element: 'div:has(> [aria-label="Tahun sebelumnya"])', title: 'Pilih tahun', description: 'Daftar di bawahnya menunjukkan tiap bulan: jumlah kegiatan dan yang sudah ada capaiannya.' },
             { element: 'main table, [data-tour="period-table"]', title: 'Bulan, lalu minggu', description: 'Klik satu bulan untuk melihat minggunya, lalu klik satu minggu untuk membuka kegiatannya.' },
             { element: '[aria-label="Cari kegiatan"]', title: 'Cari kegiatan', description: 'Ketik sebagian uraian kegiatan atau nama RK untuk menyaring daftar.' },
             { element: '[data-tour="sync-me"]', title: 'Sinkronkan data saya', description: 'Menarik RK dan kegiatan terbaru dari kipApp. Berguna bila daftar RK Anda kosong atau baru berubah.' },
             { element: '[data-tour="add-item"]', title: 'Tambah kegiatan atau rencana', description: 'Tulis rencana minggu ini paling lambat Senin pukul 09.00. Kegiatan yang sudah terjadi juga dicatat dari sini, cukup sekali.' },
-            { element: '#h-last', title: 'Capaian minggu lalu', description: 'Isi target dan capaian berupa angka, uraian, dan link bukti, lalu tandai selesai. Dari sini kegiatan bisa dikirim ke atasan.' },
+            { element: '#h-last', title: 'Capaian minggu lalu', description: 'Isi target dan capaian berupa angka, uraian, dan link bukti, lalu tandai selesai.' },
             { element: '#h-now', title: 'Rencana minggu ini', description: 'Rencana yang tanggalnya tiba dikirim ke kipApp otomatis. Klik satu baris untuk melihat detail, mengubah, atau menyalin.' },
         ],
     },
