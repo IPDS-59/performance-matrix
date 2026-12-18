@@ -29,6 +29,9 @@ Schedule::command('kinetik:sync-kip-plans')->dailyAt('04:45');
 Schedule::command('kinetik:sync-members')->dailyAt('05:20');
 Schedule::command('kinetik:sync-members --retry-sso')->everyThirtyMinutes();
 
+// Each deploy leaves its zip in the app folder; the hosting disk quota ran out on 2026-12-17.
+Schedule::command('kinetik:prune-release-zips')->dailyAt('03:00');
+
 // The queue has no always-on worker on this hosting. The scheduler runs it and stops when it is empty.
 Schedule::command('queue:work --stop-when-empty --max-time=240 --tries=1')->everyFiveMinutes()->withoutOverlapping(10);
 

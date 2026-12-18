@@ -196,6 +196,10 @@ class SyncKipActivitiesAction
             if ($visible->has($norm($rk->name))) {
                 continue;
             }
+            // Another member may already hold this RK (kip_external_id is unique), and the RK list above only shows the plans this member can see.
+            if (PerformancePlan::where('kip_external_id', $rk->externalId)->exists()) {
+                continue;
+            }
             PerformancePlan::create(['description' => $rk->name, 'team_id' => null, 'kip_external_id' => $rk->externalId, 'is_additional' => false, 'owner_employee_id' => $employee->id]);
             $visible->put($norm($rk->name), 0);
         }
@@ -231,6 +235,9 @@ class SyncKipActivitiesAction
                 ?? PerformancePlan::whereNull('team_id')->whereNull('project_id')->where('is_additional', false)->get()->first(fn (PerformancePlan $p) => $norm($p->description) === $norm($rk->name));
 
             if ($plan === null) {
+                if (PerformancePlan::where('kip_external_id', $rk->externalId)->exists()) {
+                    continue;
+                }
                 PerformancePlan::create(['description' => $rk->name, 'team_id' => $teamId, 'kip_external_id' => $rk->externalId, 'is_additional' => true, 'owner_employee_id' => $employee->id]);
 
                 continue;

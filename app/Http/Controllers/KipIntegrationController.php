@@ -154,7 +154,7 @@ class KipIntegrationController extends Controller
                 $run->save();
             }
         } catch (Throwable $e) {
-            $run?->update(['status' => KipSyncRun::FAILED, 'message' => $e->getMessage(), 'finished_at' => now()]);
+            $run?->update(['status' => KipSyncRun::FAILED, 'message' => mb_substr($e->getMessage(), 0, 250), 'finished_at' => now()]);
 
             return back()->with('error', 'Sinkronisasi gagal: '.$e->getMessage());
         }
@@ -222,7 +222,7 @@ class KipIntegrationController extends Controller
                 $run->save();
             }
         } catch (Throwable $e) {
-            $run?->update(['status' => KipSyncRun::FAILED, 'message' => $e->getMessage(), 'finished_at' => now()]);
+            $run?->update(['status' => KipSyncRun::FAILED, 'message' => mb_substr($e->getMessage(), 0, 250), 'finished_at' => now()]);
 
             return back()->with('error', 'Sinkronisasi struktur gagal: '.$e->getMessage());
         }
@@ -270,7 +270,7 @@ class KipIntegrationController extends Controller
         }
 
         if ($failedInBatch === count($batch)) {
-            $run->update(['status' => KipSyncRun::FAILED, 'message' => $error, 'summary' => $summary, 'finished_at' => now()]);
+            $run->update(['status' => KipSyncRun::FAILED, 'message' => mb_substr($error, 0, 250), 'summary' => $summary, 'finished_at' => now()]);
 
             return back()->with('error', 'Sinkronisasi Angka Kredit gagal: '.$error);
         }
