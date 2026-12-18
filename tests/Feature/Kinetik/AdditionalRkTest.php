@@ -161,3 +161,18 @@ it('creates a new RK tambahan in the SKP with POST v1/skp/rk, then files the keg
     Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v1/kegiatan') && $r['rkid'] === '15000001');
     expect($item->fresh())->kip_rk_id->toBe('15000001')->and($rk->fresh()->kip_external_id)->toBe('15000001');
 });
+
+it('does not crash when another member already holds the RK of a Pusat team (kip_external_id is unique)', function () {
+    [, $first] = memberWithTeam();
+    [, $second] = memberWithTeam();
+    $rk = fn () => collect([KipRkData::fromApiRow(['rkid' => '7001', 'rencanakinerja' => 'RK Pusat bersama', 'jeniskinerja' => 1, 'tahun' => 2026, 'timkerjaid' => '99'])]);
+
+    $sync = app(SyncKipActivitiesAction::class);
+    $method = new ReflectionMethod($sync, 'rememberEmployeeRks');
+    $method->setAccessible(true);
+    $method->invoke($sync, $first, $rk());
+    $method->invoke($sync, $second, $rk());
+
+    expect(PerformancePlan::where('kip_external_id', '7001')->count())->toBe(1)
+        ->and(EmployeeRk::where('kip_rk_id', '7001')->count())->toBe(2);
+});
