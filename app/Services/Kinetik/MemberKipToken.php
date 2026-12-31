@@ -33,6 +33,11 @@ class MemberKipToken
             return $credential->plainToken();
         }
 
+        // Connected through the browser extension: there is no password, and an empty one must never reach SSO.
+        if ($credential->plainPassword() === '') {
+            throw new MemberLoginRequiredException('Token kipApp Anda kedaluwarsa. Buka kipApp, masuk, lalu kirim token lagi lewat ekstensi Kinetik.');
+        }
+
         try {
             $result = $this->login->login($user->kipUsername(), $credential->plainPassword());
         } catch (KipLoginException $e) {

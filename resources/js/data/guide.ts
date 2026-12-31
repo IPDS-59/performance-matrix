@@ -307,11 +307,13 @@ const SSO_LOGIN_STEP: GuideStep = {
     title: 'Masuk dengan akun SSO BPS',
     where: 'Halaman Masuk, lalu "Hubungkan akun SSO BPS" pada login pertama',
     body: [
-        'Masuk ke Kinetik dengan username SSO BPS Anda (misalnya "nama" atau "nama@bps.go.id") dan kata sandi SSO yang sama dengan kipApp.',
+        'Bila tombol "Masuk dengan SSO BPS" tampil di halaman Masuk, Anda bisa memakainya: kata sandi diketik di halaman resmi BPS, bukan di Kinetik.',
+'Masuk ke Kinetik dengan username SSO BPS Anda (misalnya "nama" atau "nama@bps.go.id") dan kata sandi SSO yang sama dengan kipApp.',
         'Login pertama: sebelum akun terhubung, Anda masih dapat masuk dengan kata sandi bawaan dari admin. Kinetik langsung meminta kata sandi SSO Anda satu kali. Setelah kata sandi benar, kata sandi bawaan tidak berlaku lagi.',
         'Kata sandi SSO disimpan terenkripsi dan tidak pernah ditampilkan kembali. Kinetik memakainya untuk mengambil data kipApp atas nama Anda.',
         'Kata sandi bawaan hanya berlaku sampai batas waktu yang ditetapkan admin. Sesudah itu masuk wajib memakai kata sandi SSO.',
-        'Jika akun SSO Anda memakai kode OTP, Kinetik meminta kode 6 digit dari aplikasi autentikator Anda tepat setelah kata sandi. Halaman kode hanya muncul untuk akun yang memakainya.',
+        'Bila memakai ekstensi "Kinetik: token kipApp": masuk ke Kinetik, buka kipApp dan masuk seperti biasa, lalu klik ikon ekstensi dan tekan "Kirim ke Kinetik". Token berlaku sekitar sehari, jadi ulangi bila Kinetik memintanya.',
+'Jika akun SSO Anda memakai kode OTP, Kinetik meminta kode 6 digit dari aplikasi autentikator Anda tepat setelah kata sandi. Halaman kode hanya muncul untuk akun yang memakainya.',
     ],
     tip: 'Jika Anda mengganti kata sandi SSO di BPS, masuk ke Kinetik dengan kata sandi yang baru. Kinetik memperbaruinya otomatis. Akun admin tetap memakai kata sandi Kinetik sendiri.',
 };

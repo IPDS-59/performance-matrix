@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Kinetik: token kipApp",
+  "version": "0.1.1",
+  "description": "Kirim token kipApp Anda ke Kinetik setelah Anda masuk sendiri di kipApp.",
+  "permissions": ["webRequest", "storage", "scripting"],
+  "host_permissions": ["https://kipapp.bps.go.id/*", "https://kinetik.web.bps.go.id/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html" }
+}
