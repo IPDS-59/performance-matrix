@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Official BPS SSO client (Keycloak, OpenID Connect). The sign-in button shows only when client_id is set.
+    'bps_sso' => [
+        'issuer' => env('BPS_SSO_ISSUER', 'https://accounts.bps.go.id/realms/pegawai'),
+        'client_id' => env('BPS_SSO_CLIENT_ID'),
+        'client_secret' => env('BPS_SSO_CLIENT_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

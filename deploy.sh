@@ -359,6 +359,7 @@ if [ "$ZIP" = true ]; then
         # Test / dev-only files
         "tests/*"
         "docs/*"
+        "extension/*"
         "example_static/*"
         # Dev tooling files
         "phpunit.xml"

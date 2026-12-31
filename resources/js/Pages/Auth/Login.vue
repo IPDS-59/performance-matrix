@@ -5,12 +5,15 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import InputError from '@/Components/InputError.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 
 defineProps<{
     canResetPassword?: boolean;
     status?: string;
+    ssoEnabled?: boolean;
 }>();
+
+const page = usePage();
 
 const form = useForm({
     email: '',
@@ -40,6 +43,11 @@ const submit = () => {
             {{ status }}
         </div>
 
+        <!-- A plain link: the SSO redirect leaves the app, so it cannot be an Inertia visit. -->
+        <Button v-if="ssoEnabled" as-child variant="outline" class="mb-5 w-full">
+            <a :href="route('sso.redirect')">Masuk dengan SSO BPS</a>
+        </Button>
+
         <form @submit.prevent="submit" class="space-y-5">
             <div class="space-y-1.5">
                 <Label for="email">Username SSO BPS atau email</Label>
@@ -52,7 +60,7 @@ const submit = () => {
                     autocomplete="username"
                     placeholder="username atau nama@bps.go.id"
                 />
-                <InputError :message="form.errors.email" />
+                <InputError :message="form.errors.email ?? page.props.errors.email" />
             </div>
 
             <div class="space-y-1.5">

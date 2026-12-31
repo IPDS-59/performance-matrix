@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\BpsSsoController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\KipConnectController;
 use App\Http\Controllers\Auth\KipOtpController;
+use App\Http\Controllers\Auth\KipTokenController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -17,6 +19,9 @@ Route::get('kip/otp', [KipOtpController::class, 'show'])->name('kip.otp');
 Route::post('kip/otp', [KipOtpController::class, 'store'])->name('kip.otp.store')->middleware('throttle:10,1');
 
 Route::middleware('guest')->group(function () {
+    Route::get('auth/sso/redirect', [BpsSsoController::class, 'redirect'])->name('sso.redirect');
+    Route::get('auth/sso/callback', [BpsSsoController::class, 'callback'])->name('sso.callback');
+
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
@@ -43,6 +48,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('kip/connect', [KipConnectController::class, 'show'])->name('kip.connect');
     Route::post('kip/connect', [KipConnectController::class, 'store'])->name('kip.connect.store');
+
+    // The browser extension posts the member's own kipApp token here (the kip.connect.* name skips the forced connect page).
+    Route::post('kip/connect/token', KipTokenController::class)->name('kip.connect.token')->middleware('throttle:10,1');
 
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
