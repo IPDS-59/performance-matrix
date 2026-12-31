@@ -48,3 +48,12 @@ it('never sends an empty password to SSO when an extension token has expired', f
     expect(fn () => app(MemberKipToken::class)->for($this->user->fresh()))->toThrow(MemberLoginRequiredException::class);
     Http::assertNothingSent();
 });
+
+it('never signs in to SSO once SSO password sign-in is off', function () {
+    Http::fake();
+    config(['kinetik.kip.sso_login' => false]);
+    MemberKipCredential::remember($this->user, 'rahasia', kipJwt('budi@bps.go.id'), now()->subMinute());
+
+    expect(fn () => app(MemberKipToken::class)->for($this->user->fresh()))->toThrow(MemberLoginRequiredException::class);
+    Http::assertNothingSent();
+});
