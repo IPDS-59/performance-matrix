@@ -21,6 +21,7 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
+            'ssoPassword' => (bool) config('kinetik.kip.sso_login'),
             'ssoEnabled' => (bool) config('services.bps_sso.client_id'),
         ]);
     }

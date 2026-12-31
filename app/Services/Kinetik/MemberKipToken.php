@@ -16,6 +16,8 @@ use RuntimeException;
  */
 class MemberKipToken
 {
+    private const USE_EXTENSION = 'Token kipApp Anda belum ada atau kedaluwarsa. Buka kipApp, masuk, lalu kirim token lewat ekstensi Kinetik.';
+
     public function __construct(private readonly KipLoginClient $login) {}
 
     /**
@@ -24,6 +26,11 @@ class MemberKipToken
     public function for(User $user): string
     {
         $credential = $user->memberKipCredential;
+
+        // SSO password sign-in is off (the old BPS SSO is retired): only a token the member sent is used.
+        if (! config('kinetik.kip.sso_login', true)) {
+            return $credential?->hasValidToken() ? $credential->plainToken() : throw new MemberLoginRequiredException(self::USE_EXTENSION);
+        }
 
         if ($credential === null || $credential->login_failed_at !== null) {
             throw new MemberLoginRequiredException('Akun SSO belum terhubung atau perlu diperbarui. Masuk ke Kinetik dengan kata sandi SSO Anda.');
@@ -35,7 +42,7 @@ class MemberKipToken
 
         // Connected through the browser extension: there is no password, and an empty one must never reach SSO.
         if ($credential->plainPassword() === '') {
-            throw new MemberLoginRequiredException('Token kipApp Anda kedaluwarsa. Buka kipApp, masuk, lalu kirim token lagi lewat ekstensi Kinetik.');
+            throw new MemberLoginRequiredException(self::USE_EXTENSION);
         }
 
         try {

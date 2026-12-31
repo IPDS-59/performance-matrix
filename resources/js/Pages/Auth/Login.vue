@@ -11,6 +11,7 @@ defineProps<{
     canResetPassword?: boolean;
     status?: string;
     ssoEnabled?: boolean;
+    ssoPassword?: boolean;
 }>();
 
 const page = usePage();
@@ -50,7 +51,7 @@ const submit = () => {
 
         <form @submit.prevent="submit" class="space-y-5">
             <div class="space-y-1.5">
-                <Label for="email">Username SSO BPS atau email</Label>
+                <Label for="email">{{ ssoPassword ? 'Username SSO BPS atau email' : 'Email' }}</Label>
                 <Input
                     id="email"
                     type="text"
@@ -58,14 +59,14 @@ const submit = () => {
                     required
                     autofocus
                     autocomplete="username"
-                    placeholder="username atau nama@bps.go.id"
+                    :placeholder="ssoPassword ? 'username atau nama@bps.go.id' : 'nama@bps.go.id'"
                 />
                 <InputError :message="form.errors.email ?? page.props.errors.email" />
             </div>
 
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                    <Label for="password">Kata sandi SSO BPS</Label>
+                    <Label for="password">{{ ssoPassword ? 'Kata sandi SSO BPS' : 'Kata sandi Kinetik' }}</Label>
                     <Link
                         v-if="canResetPassword"
                         :href="route('password.request')"

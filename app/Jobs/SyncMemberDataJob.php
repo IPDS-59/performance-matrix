@@ -41,10 +41,13 @@ class SyncMemberDataJob implements ShouldQueue
         } catch (MemberLoginRequiredException $e) {
             $wait = MemberSyncWait::park($employee->id, MemberSyncWait::LOGIN_REQUIRED, $e->getMessage());
             if ($wait->notified_at === null) {
+                $sso = config('kinetik.kip.sso_login', true);
                 $employee->user->notify(new KinetikNotification(
                     'sync_login_required',
-                    'Data kipApp Anda belum tersinkron karena sesi kipApp berakhir dan tidak bisa diperbarui sendiri. Masuk lagi ke Kinetik dengan kata sandi SSO, lalu sinkronisasi berjalan otomatis.',
-                    route('kip.connect'),
+                    $sso
+                        ? 'Data kipApp Anda belum tersinkron karena sesi kipApp berakhir dan tidak bisa diperbarui sendiri. Masuk lagi ke Kinetik dengan kata sandi SSO, lalu sinkronisasi berjalan otomatis.'
+                        : $e->getMessage(),
+                    route($sso ? 'kip.connect' : 'dashboard'),
                 ));
                 $wait->update(['notified_at' => now()]);
             }
